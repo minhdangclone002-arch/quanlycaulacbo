@@ -1,0 +1,2882 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Câu Lạc Bộ Guitar Cổ Điển Liên Trường & Quản Lý Văn Bản</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS (Xuất Excel) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Times+New+Roman&display=swap');
+        
+        body { 
+            font-family: 'Montserrat', sans-serif; 
+        }
+
+        /* Phông chữ tiêu chuẩn văn bản hành chính Việt Nam cho Nghị định 30/2020/NĐ-CP */
+        .font-official {
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        /* Hiệu ứng tờ giấy A4 xem trước */
+        .a4-paper {
+            width: 100%;
+            max-width: 210mm;
+            min-height: 297mm;
+            padding: 20mm 15mm 20mm 20mm; /* Lề Nghị định 30: Trên 20, Dưới 20, Trái 20-30, Phải 15-20 */
+            margin: auto;
+            background: #ffffff;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* CẤU HÌNH IN ẤN CHUYÊN NGHIỆP */
+        @media print {
+            body * { visibility: hidden !important; }
+            .no-print { display: none !important; }
+
+            /* In Thông báo chuẩn Nghị định 30 */
+            body.print-notice-mode #print-paper-area, 
+            body.print-notice-mode #print-paper-area * {
+                visibility: visible !important;
+            }
+            body.print-notice-mode #print-paper-area {
+                display: block !important;
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 20mm 15mm 20mm 20mm !important;
+                background: white !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+
+            /* In Phiếu Thông Tin Thí Sinh */
+            body.print-candidate-mode #print-area, 
+            body.print-candidate-mode #print-area * { 
+                visibility: visible !important; 
+            }
+            body.print-candidate-mode #print-area {
+                display: block !important;
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 10px !important;
+                background: white !important;
+            }
+
+            /* In Sổ Thành Viên (2 Trang) */
+            body.print-member-mode #book-form-container, 
+            body.print-member-mode #book-form-container * { 
+                visibility: visible !important; 
+            }
+            body.print-member-mode #book-form-container {
+                display: block !important;
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+                background-color: white !important;
+            }
+
+            .print-page-1 {
+                box-sizing: border-box !important;
+                height: 98vh !important;
+                max-height: 98vh !important;
+                overflow: hidden !important;
+                page-break-after: always !important;
+                break-after: page !important;
+                padding: 10px !important;
+                margin-bottom: 0 !important;
+            }
+
+            .print-page-2 {
+                box-sizing: border-box !important;
+                height: 98vh !important;
+                max-height: 98vh !important;
+                page-break-before: always !important;
+                break-before: page !important;
+                padding: 10px !important;
+                margin-top: 0 !important;
+            }
+
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header Navigation -->
+    <nav class="bg-amber-900 text-white shadow-md sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('home')">
+                <i class="fa-solid fa-guitar text-2xl text-amber-300"></i>
+                <span class="font-bold text-sm md:text-base tracking-wide uppercase">CÂU LẠC BỘ GUITAR CỔ ĐIỂN LIÊN TRƯỜNG</span>
+            </div>
+            
+            <div class="flex items-center flex-wrap gap-1.5 text-xs md:text-sm font-semibold">
+                <button onclick="switchTab('home')" id="btn-tab-home" class="nav-btn px-3 py-1.5 rounded-lg bg-amber-800 text-white transition">
+                    <i class="fa-solid fa-house"></i> Trang Chủ
+                </button>
+                <button onclick="switchTab('candidates')" id="btn-tab-candidates" class="nav-btn px-3 py-1.5 rounded-lg hover:bg-amber-800 text-amber-200 hover:text-white transition">
+                    <i class="fa-solid fa-user-graduate"></i> THÍ SINH
+                </button>
+                <button onclick="switchTab('members')" id="btn-tab-members" class="nav-btn px-3 py-1.5 rounded-lg hover:bg-amber-800 text-amber-200 hover:text-white transition">
+                    <i class="fa-solid fa-users-gear"></i> QUẢN LÝ THÀNH VIÊN
+                </button>
+                <button onclick="switchTab('notice-editor')" id="btn-tab-notice-editor" class="nav-btn px-3 py-1.5 rounded-lg hover:bg-amber-800 text-amber-200 hover:text-white transition">
+                    <i class="fa-solid fa-file-contract"></i> SOẠN VĂN BẢN NĐ30
+                </button>
+                <button onclick="switchTab('announcements')" id="btn-tab-announcements" class="nav-btn px-3 py-1.5 rounded-lg hover:bg-amber-800 text-amber-200 hover:text-white transition">
+                    <i class="fa-solid fa-bullhorn"></i> THÔNG BÁO
+                </button>
+                <button onclick="openAdminModal()" class="ml-1 bg-amber-700 hover:bg-amber-600 px-3 py-1.5 rounded-lg text-white transition flex items-center gap-1.5 border border-amber-500 shadow relative">
+                    <i class="fa-solid fa-user-shield"></i> Quản Trị (BCN)
+                    <span id="nav-badge-count" class="hidden absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold border-2 border-white shadow">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-6xl mx-auto p-4 md:p-6 flex-1 w-full">
+        
+        <!-- TAB 0: TRANG CHỦ -->
+        <div id="tab-home" class="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200 no-print space-y-6 p-6 md:p-8">
+            <div class="bg-amber-900 text-white p-6 md:p-8 rounded-2xl text-center relative overflow-hidden shadow-lg">
+                <div class="relative z-10 space-y-3">
+                    <h3 class="text-amber-200 text-xs md:text-sm font-semibold uppercase tracking-wider">CÂU LẠC BỘ NGHỆ THUẬT LIÊN TRƯỜNG THPT</h3>
+                    <div class="text-2xl md:text-4xl font-extrabold text-white leading-tight">
+                        <div>TRANG CHỦ QUẢN LÝ CÂU LẠC BỘ GUITAR</div>
+                        <div>& SOẠN THẢO THÔNG BÁO CHUẨN WORD NĐ30</div>
+                    </div>
+                    <p class="text-amber-100 mt-2 text-xs md:text-sm">Hệ thống đăng ký tuyển thành viên, tra cứu phòng thi, điểm số, sổ thành viên 2 trang và công cụ lập văn bản thông báo xuất Word/In A4.</p>
+                </div>
+            </div>
+
+            <div class="space-y-4 pt-2">
+                <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2 border-b pb-2 border-amber-200">
+                    <i class="fa-solid fa-compass text-amber-800"></i> Danh mục tính năng hệ thống:
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                    <button onclick="switchTab('candidates')" class="p-5 bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 rounded-2xl flex items-center gap-4 font-bold text-amber-900 transition shadow-sm hover:shadow-md text-left">
+                        <div class="w-12 h-12 bg-amber-800 text-white rounded-xl flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-user-graduate"></i>
+                        </div>
+                        <div>
+                            <div class="text-base font-extrabold">THÍ SINH</div>
+                            <div class="text-xs font-normal text-slate-600 mt-0.5">Đăng ký dự tuyển, tra cứu phòng thi, điểm số, nộp phúc tra & in phiếu.</div>
+                        </div>
+                    </button>
+
+                    <button onclick="switchTab('members')" class="p-5 bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 rounded-2xl flex items-center gap-4 font-bold text-amber-900 transition shadow-sm hover:shadow-md text-left">
+                        <div class="w-12 h-12 bg-amber-800 text-white rounded-xl flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-users-gear"></i>
+                        </div>
+                        <div>
+                            <div class="text-base font-extrabold">THÀNH VIÊN</div>
+                            <div class="text-xs font-normal text-slate-600 mt-0.5">Tra cứu sổ cá nhân 2 trang, quá trình hoạt động & đăng ký lập sổ mới.</div>
+                        </div>
+                    </button>
+
+                    <button onclick="switchTab('notice-editor')" class="p-5 bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 rounded-2xl flex items-center gap-4 font-bold text-amber-900 transition shadow-sm hover:shadow-md text-left">
+                        <div class="w-12 h-12 bg-amber-800 text-white rounded-xl flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-file-contract"></i>
+                        </div>
+                        <div>
+                            <div class="text-base font-extrabold">SOẠN VĂN BẢN</div>
+                            <div class="text-xs font-normal text-slate-600 mt-0.5">Soạn văn bản thông báo chuẩn Nghị định 30/2020/NĐ-CP, xem A4 & xuất Word.</div>
+                        </div>
+                    </button>
+
+                    <button onclick="switchTab('announcements')" class="p-5 bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 rounded-2xl flex items-center gap-4 font-bold text-amber-900 transition shadow-sm hover:shadow-md text-left">
+                        <div class="w-12 h-12 bg-amber-800 text-white rounded-xl flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-bullhorn"></i>
+                        </div>
+                        <div>
+                            <div class="text-base font-extrabold">THÔNG BÁO</div>
+                            <div class="text-xs font-normal text-slate-600 mt-0.5">Xem danh sách thông báo chính thức mới nhất từ Ban Chủ Nhiệm.</div>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="pt-4 text-center">
+                    <button onclick="openAdminModal()" class="px-6 py-3 bg-amber-900 hover:bg-amber-950 text-white font-bold rounded-xl shadow-lg transition flex items-center gap-2 mx-auto text-sm relative">
+                        <i class="fa-solid fa-user-shield text-amber-300"></i> Truy Cập Khu Vực Quản Trị (Ban Chủ Nhiệm & Khảo Thí)
+                        <span id="btn-badge-count" class="hidden bg-rose-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold ml-1">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 1: THÍ SINH (GỘP ĐĂNG KÝ + TRA CỨU HỒ SƠ) -->
+        <div id="tab-candidates" class="hidden space-y-6 max-w-5xl mx-auto no-print">
+            <div class="flex justify-center border-b border-amber-200 bg-white rounded-2xl p-2 shadow-sm gap-2">
+                <button onclick="switchCandidateSubTab('register')" id="btn-sub-register" class="flex-1 py-3 px-4 rounded-xl font-bold text-xs md:text-sm transition bg-amber-800 text-white shadow">
+                    <i class="fa-solid fa-pen-to-square"></i> 1. Đăng Ký Dự Tuyển
+                </button>
+                <button onclick="switchCandidateSubTab('lookup')" id="btn-sub-lookup" class="flex-1 py-3 px-4 rounded-xl font-bold text-xs md:text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+                    <i class="fa-solid fa-magnifying-glass"></i> 2. Tra Cứu Hồ Sơ Thi
+                </button>
+            </div>
+
+            <!-- SUB-TAB 1: FORM ĐĂNG KÝ HỌC SINH -->
+            <div id="candidate-sub-register" class="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200 space-y-6 max-w-4xl mx-auto">
+                <div class="bg-amber-900 text-white p-6 text-center relative overflow-hidden">
+                    <div class="relative z-10 space-y-2">
+                        <h3 class="text-amber-200 text-xs md:text-sm font-semibold uppercase tracking-wider">CÂU LẠC BỘ NGHỆ THUẬT TRƯỜNG TRUNG HỌC PHỔ THÔNG HỒNG BÀNG</h3>
+                        <div class="text-base md:text-xl font-extrabold uppercase tracking-wide text-white leading-tight mt-2">
+                            PHIẾU THÔNG TIN THÍ SINH THI TUYỂN THÀNH VIÊN THƯỜNG NIÊN
+                        </div>
+                    </div>
+                </div>
+
+                <form id="registrationForm" onsubmit="handleRegister(event)" class="p-6 space-y-6">
+                    <div class="border-b pb-3 border-amber-200 flex justify-between items-center">
+                        <h2 class="text-base md:text-lg font-bold text-amber-900 flex items-center gap-2">
+                            <span class="bg-amber-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">1</span>
+                            THÔNG TIN CỦA THÍ SINH
+                        </h2>
+                        <span class="text-xs font-normal text-rose-500 italic">* Lý thuyết âm nhạc bắt buộc + chọn 1 môn còn lại</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="md:col-span-1 flex flex-col items-center justify-center">
+                            <div class="w-32 h-40 border-2 border-dashed border-slate-300 rounded-lg flex flex-col items-center justify-center bg-slate-50 relative overflow-hidden">
+                                <img id="avatar-preview" src="" class="hidden w-full h-full object-cover">
+                                <div id="avatar-placeholder" class="text-center p-2">
+                                    <i class="fa-solid fa-camera text-slate-400 text-2xl mb-1"></i>
+                                    <span class="text-xs text-slate-500 block">Ảnh 3x4</span>
+                                </div>
+                                <input type="file" id="photo" accept="image/*" onchange="previewImage(event)" class="absolute inset-0 opacity-0 cursor-pointer">
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Họ và tên <span class="text-rose-500">*</span></label>
+                                <input type="text" id="fullname" required placeholder="Nguyễn Văn A" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày sinh <span class="text-rose-500">*</span></label>
+                                <input type="date" id="dob" required class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Giới tính <span class="text-rose-500">*</span></label>
+                                <select id="gender" required class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                                    <option value="Nam">Nam</option>
+                                    <option value="Nữ">Nữ</option>
+                                    <option value="Khác">Khác</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Học sinh trường <span class="text-rose-500">*</span></label>
+                                <input type="text" id="school" value="THPT Hồng Bàng" required class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Lớp <span class="text-rose-500">*</span></label>
+                                <input type="text" id="classroom" required placeholder="10A1" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Số điện thoại <span class="text-rose-500">*</span></label>
+                                <input type="tel" id="phone" required placeholder="0912345678" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Email <span class="text-rose-500">*</span></label>
+                                <input type="email" id="email" required placeholder="example@gmail.com" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ĐĂNG KÝ MÔN THI -->
+                    <div class="bg-amber-50/70 p-4 rounded-xl border border-amber-200 space-y-3">
+                        <label class="block text-sm font-bold text-slate-800">
+                            Đăng ký môn thi: <span class="text-xs text-amber-900 font-normal">(Môn Lý thuyết âm nhạc là bắt buộc + chọn thêm 1 môn còn lại)</span>
+                        </label>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                            <label class="flex items-center gap-2 font-bold text-amber-900 bg-amber-100/80 p-2.5 rounded-lg border border-amber-300 cursor-not-allowed">
+                                <input type="checkbox" checked disabled class="rounded text-amber-800 cursor-not-allowed">
+                                <span>Lý thuyết âm nhạc <span class="text-xs text-rose-600 font-normal">(Bắt buộc)</span></span>
+                            </label>
+                            
+                            <label class="flex items-center gap-2 cursor-pointer p-2.5 rounded-lg bg-white border border-slate-200 hover:border-amber-400 transition">
+                                <input type="radio" name="optional-subject" value="Guitar cổ điển" required onchange="validateSubjectSelection()" class="text-amber-800 focus:ring-amber-800">
+                                <span>Guitar cổ điển</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer p-2.5 rounded-lg bg-white border border-slate-200 hover:border-amber-400 transition">
+                                <input type="radio" name="optional-subject" value="Guitar đệm hát" required onchange="validateSubjectSelection()" class="text-amber-800 focus:ring-amber-800">
+                                <span>Guitar đệm hát</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer p-2.5 rounded-lg bg-white border border-slate-200 hover:border-amber-400 transition">
+                                <input type="radio" name="optional-subject" value="Thanh nhạc" required onchange="validateSubjectSelection()" class="text-amber-800 focus:ring-amber-800">
+                                <span>Thanh nhạc</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- CAM ĐOAN THÔNG TIN -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-300 space-y-2">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" id="commitment-check" onchange="toggleSubmitBtn()" class="mt-1 w-4 h-4 rounded text-amber-800 focus:ring-amber-800 shrink-0">
+                            <span class="text-xs font-semibold text-slate-700 leading-relaxed">
+                                Tôi cam đoan tất cả điều trên là sự thật, nếu có sai sót, tôi xin hoàn toàn chịu trách nhiệm. <span class="text-rose-500">*</span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="flex justify-between items-center pt-2">
+                        <button type="button" onclick="switchTab('home')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 px-6 rounded-xl transition text-sm">
+                            <i class="fa-solid fa-arrow-left"></i> Về Trang Chủ
+                        </button>
+                        <button type="submit" id="submitBtn" disabled class="bg-slate-400 text-white font-bold py-3 px-8 rounded-xl shadow transition flex items-center gap-2 text-sm cursor-not-allowed">
+                            <i class="fa-solid fa-paper-plane"></i> Hoàn Tất Đăng Ký & Xem Phiếu In
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- SUB-TAB 2: TRA CỨU HỒ SƠ THI CỦA THÍ SINH -->
+            <div id="candidate-sub-lookup" class="hidden bg-white p-6 md:p-8 rounded-2xl shadow-xl border border-slate-200 space-y-6 max-w-5xl mx-auto">
+                <div class="flex justify-between items-center border-b pb-4 border-amber-200">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-amber-900 mb-1 flex items-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass text-amber-800"></i> TRA CỨU HỒ SƠ THI CỦA THÍ SINH
+                        </h2>
+                        <p class="text-xs md:text-sm text-slate-500">Nhập Mã số phiếu, Số điện thoại hoặc Email để tra cứu thông tin phòng thi, kết quả và gửi yêu cầu phúc tra.</p>
+                    </div>
+                    <button onclick="switchTab('home')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 px-4 rounded-xl text-xs transition">
+                        <i class="fa-solid fa-house"></i> Trang chủ
+                    </button>
+                </div>
+                
+                <div class="flex gap-3 max-w-xl mx-auto">
+                    <input type="text" id="lookup-keyword" placeholder="Nhập Mã phiếu / Số điện thoại / Email..." class="flex-1 px-4 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-800 shadow-sm" onkeyup="if(event.key==='Enter') searchCandidate()">
+                    <button onclick="searchCandidate()" class="bg-amber-800 hover:bg-amber-900 text-white px-6 py-3 rounded-xl text-sm font-bold transition flex items-center gap-2 shadow-md">
+                        <i class="fa-solid fa-magnifying-glass"></i> Tra Cứu
+                    </button>
+                </div>
+
+                <div id="lookup-result-msg" class="text-sm hidden"></div>
+
+                <!-- PHIẾU TRA CỨU TO RÕ NÉT -->
+                <div id="lookup-card-detail" class="hidden bg-amber-50/40 border-2 border-amber-300 rounded-2xl p-6 md:p-8 space-y-6 shadow-md">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b-2 border-amber-200 pb-4">
+                        <div>
+                            <span class="text-xs uppercase font-bold text-slate-400 tracking-wider">Mã số phiếu dự tuyển</span>
+                            <h3 id="lk-id" class="text-2xl font-black text-amber-900 font-mono tracking-wide"></h3>
+                        </div>
+                        <span id="lk-rank-badge" class="px-4 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm hidden"></span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-white p-5 rounded-xl border border-slate-200 shadow-sm text-sm">
+                        <div>
+                            <p class="text-xs text-slate-400 font-semibold uppercase">Họ và tên</p>
+                            <p id="lk-fullname" class="text-base font-bold text-slate-800 mt-0.5"></p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-semibold uppercase">Số Báo Danh (SBD)</p>
+                            <p id="lk-sbd" class="text-base font-mono font-bold text-blue-900 mt-0.5"></p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-semibold uppercase">Lớp & Trường</p>
+                            <p class="text-base font-bold text-slate-800 mt-0.5"><span id="lk-classroom"></span> - THPT Hồng Bàng</p>
+                        </div>
+                        <div class="md:col-span-3 border-t pt-3 border-slate-100">
+                            <p class="text-xs text-slate-400 font-semibold uppercase">2 Môn thi đã đăng ký</p>
+                            <p id="lk-subjects" class="text-base font-bold text-amber-900 mt-0.5"></p>
+                        </div>
+                    </div>
+
+                    <!-- PHẦN PHÒNG THI & ĐIỂM SỐ -->
+                    <div id="lk-part23-box" class="bg-white p-6 rounded-xl border border-amber-200 shadow-sm space-y-4">
+                        <div class="font-extrabold text-amber-900 border-b pb-2 flex justify-between items-center text-base">
+                            <span><i class="fa-solid fa-clipboard-list text-amber-800"></i> PHÒNG THI & ĐIỂM SỐ THI TUYỂN</span>
+                            <span id="lk-score-status-tag" class="text-xs font-semibold italic text-slate-500"></span>
+                        </div>
+
+                        <div id="lk-rooms-scores-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm"></div>
+
+                        <div class="border-t-2 pt-4 mt-2 space-y-2 bg-amber-50/70 p-4 rounded-xl border border-amber-200/80">
+                            <div class="flex justify-between items-center text-base">
+                                <span class="font-bold text-slate-700">Điểm Trung Bình (ĐTB):</span>
+                                <span id="lk-dtb" class="font-black text-amber-900 text-xl"></span>
+                            </div>
+                            <div id="lk-conclusion-box" class="flex justify-between items-center text-sm border-t border-amber-200/60 pt-2 hidden">
+                                <span class="font-bold text-slate-700">Kết luận xét tuyển:</span>
+                                <span id="lk-conclusion" class="font-bold"></span>
+                            </div>
+                            <div id="lk-rank-box" class="flex justify-between items-center text-sm border-t border-amber-200/60 pt-2 hidden">
+                                <span class="font-bold text-slate-700">Xếp loại thành viên:</span>
+                                <span id="lk-rank" class="font-extrabold uppercase text-amber-900"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PHẦN PHÚC TRA -->
+                    <div id="phuctra-section" class="hidden pt-2 border-t border-amber-200">
+                        <div class="flex justify-between items-center mb-3">
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">Yêu cầu phúc tra điểm số</h4>
+                                <p id="phuctra-status-text" class="text-xs text-slate-500 mt-0.5">Nếu có thắc mắc về điểm thi, thí sinh có thể gửi yêu cầu phúc tra trực tiếp đến Ban Khảo thí.</p>
+                            </div>
+                            <button id="btn-show-phuctra-form" onclick="togglePhucTraForm()" class="bg-amber-800 hover:bg-amber-900 text-white font-bold py-2.5 px-5 rounded-xl text-xs flex items-center gap-2 transition shadow">
+                                <i class="fa-solid fa-pen-to-square"></i> Gửi Yêu Cầu Phúc Tra
+                            </button>
+                        </div>
+
+                        <!-- MÀN HÌNH MẪU PHÚC TRA (ẨN/HIỆN) -->
+                        <div id="phuctra-form-box" class="hidden mt-4 bg-white p-5 rounded-xl border-2 border-amber-400 shadow-lg space-y-4">
+                            <div class="border-b pb-2 flex justify-between items-center">
+                                <h5 class="font-extrabold text-amber-900 text-sm uppercase flex items-center gap-2">
+                                    <i class="fa-solid fa-file-circle-exclamation text-amber-700"></i> ĐƠN XIN PHÚC TRA ĐIỂM THI
+                                </h5>
+                                <button onclick="togglePhucTraForm()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+                            </div>
+
+                            <form onsubmit="handleSubmitPhucTra(event)" class="space-y-4 text-xs md:text-sm">
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1.5">1. Chọn môn xin phúc tra: <span class="text-rose-500">*</span></label>
+                                    <div id="phuctra-checkbox-subjects" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                                </div>
+
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1.5">2. Nội dung phúc tra (Ghi rõ lý do/thắc mắc): <span class="text-rose-500">*</span></label>
+                                    <textarea id="phuctra-content-input" rows="3" required placeholder="Nhập lý do thắc mắc hoặc yêu cầu chấm lại..." class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-800 focus:outline-none text-xs md:text-sm"></textarea>
+                                </div>
+
+                                <div class="flex justify-end gap-2 pt-2">
+                                    <button type="button" onclick="togglePhucTraForm()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-semibold">Hủy</button>
+                                    <button type="submit" class="px-5 py-2 bg-amber-800 hover:bg-amber-900 text-white rounded-lg text-xs font-bold shadow flex items-center gap-1.5">
+                                        <i class="fa-solid fa-paper-plane"></i> XÁC NHẬN GỬI PHÚC TRA
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- LỊCH SỬ PHÚC TRA HIỂN THỊ TẠI TRA CỨU HỒ SƠ -->
+                        <div id="lookup-reappeal-history-container" class="mt-4 hidden space-y-3">
+                            <h5 class="font-extrabold text-amber-900 text-xs uppercase flex items-center gap-1.5 border-b pb-1">
+                                <i class="fa-solid fa-clock-rotate-left text-amber-700"></i> Lịch Sử Phúc Tra & Phản Hồi Từ Ban Chủ Nhiệm
+                            </h5>
+                            <div id="lookup-reappeal-history-list" class="space-y-2"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3 pt-2">
+                        <button onclick="viewLookupCandidatePrint()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow">
+                            <i class="fa-solid fa-print"></i> In phiếu
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: QUẢN LÝ THÀNH VIÊN (GỘP SỔ THÀNH VIÊN + LẬP SỔ MỚI) -->
+        <div id="tab-members" class="hidden space-y-6 max-w-5xl mx-auto no-print">
+            <div class="flex justify-center border-b border-amber-200 bg-white rounded-2xl p-2 shadow-sm gap-2">
+                <button onclick="switchMemberSubTab('book')" id="btn-sub-member-book" class="flex-1 py-3 px-4 rounded-xl font-bold text-xs md:text-sm transition bg-amber-800 text-white shadow">
+                    <i class="fa-solid fa-book-journal-whills"></i> 1. Sổ Thành Viên Cá Nhân
+                </button>
+                <button onclick="switchMemberSubTab('register')" id="btn-sub-member-register" class="flex-1 py-3 px-4 rounded-xl font-bold text-xs md:text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+                    <i class="fa-solid fa-file-circle-plus"></i> 2. Đăng Ký Lập Sổ Mới
+                </button>
+            </div>
+
+            <!-- SUB-TAB 1: SỔ THÀNH VIÊN CÁ NHÂN -->
+            <div id="member-sub-book" class="space-y-4 max-w-5xl mx-auto">
+                <div class="bg-white p-6 rounded-2xl shadow-xl border border-slate-200 space-y-4">
+                    <div class="flex justify-between items-center border-b pb-3 border-amber-200">
+                        <div>
+                            <h2 class="text-lg font-bold text-amber-900 mb-1 flex items-center gap-2">
+                                <i class="fa-solid fa-book-journal-whills"></i> TRA CỨU SỔ THÀNH VIÊN CÁ NHÂN
+                            </h2>
+                            <p class="text-xs text-slate-500">Nhập Mã số thành viên, Số điện thoại hoặc Email để tra cứu trang sổ cá nhân chính thức.</p>
+                        </div>
+                        <button onclick="switchTab('home')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1.5 px-3 rounded-lg text-xs transition">
+                            <i class="fa-solid fa-house"></i> Trang chủ
+                        </button>
+                    </div>
+                    
+                    <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
+                        <div class="flex gap-2 flex-1 max-w-lg">
+                            <input type="text" id="member-lookup-keyword" placeholder="Mã TV / SĐT / Email..." class="flex-1 px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-800" onkeyup="if(event.key==='Enter') searchMemberBook()">
+                            <button onclick="searchMemberBook()" class="bg-amber-800 hover:bg-amber-900 text-white px-5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
+                                <i class="fa-solid fa-eye"></i> Xem Sổ
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="member-lookup-result-msg" class="text-sm hidden"></div>
+                </div>
+            </div>
+
+            <!-- SUB-TAB 2: ĐĂNG KÝ LẬP SỔ MỚI -->
+            <div id="member-sub-register" class="hidden space-y-4 max-w-2xl mx-auto">
+                <div class="bg-white border-4 border-double border-amber-900 rounded-2xl p-6 md:p-8 shadow-2xl space-y-6">
+                    <div class="flex justify-between items-center border-b border-amber-200 pb-3">
+                        <div>
+                            <h2 class="text-base font-bold text-amber-900 uppercase tracking-wider">ĐĂNG KÝ LẬP SỔ THÀNH VIÊN MỚI</h2>
+                            <p class="text-xs text-slate-500 mt-1">Điền đầy đủ thông tin để tạo sổ chính thức trên hệ thống.</p>
+                        </div>
+                        <button onclick="switchTab('home')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1.5 px-3 rounded-lg text-xs transition">
+                            <i class="fa-solid fa-house"></i> Trang chủ
+                        </button>
+                    </div>
+
+                    <form id="registerMemberForm" onsubmit="handleRegisterMemberBook(event)" class="space-y-4 text-xs md:text-sm">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Họ và Tên <span class="text-rose-500">*</span></label>
+                                <input type="text" id="reg-m-fullname" required placeholder="Nguyễn Văn A" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-amber-800 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Giới tính <span class="text-rose-500">*</span></label>
+                                <select id="reg-m-gender" required class="w-full px-3 py-2 border rounded-lg bg-white">
+                                    <option value="Nam">Nam</option>
+                                    <option value="Nữ">Nữ</option>
+                                    <option value="Khác">Khác</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Ngày sinh <span class="text-rose-500">*</span></label>
+                                <input type="date" id="reg-m-dob" required class="w-full px-3 py-2 border rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Lớp <span class="text-rose-500">*</span></label>
+                                <input type="text" id="reg-m-classroom" placeholder="10A1" required class="w-full px-3 py-2 border rounded-lg">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Câu lạc bộ trường <span class="text-rose-500">*</span></label>
+                                <input type="text" id="reg-m-schoolclub" value="CLB Guitar Cổ Điển" required class="w-full px-3 py-2 border rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Khóa thi ngày <span class="text-rose-500">*</span></label>
+                                <input type="date" id="reg-m-examdate" required class="w-full px-3 py-2 border rounded-lg">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Số điện thoại <span class="text-rose-500">*</span></label>
+                                <input type="tel" id="reg-m-phone" placeholder="0912345678" required class="w-full px-3 py-2 border rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Email <span class="text-rose-500">*</span></label>
+                                <input type="email" id="reg-m-email" placeholder="example@gmail.com" required class="w-full px-3 py-2 border rounded-lg">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Nhạc cụ / Chuyên môn <span class="text-rose-500">*</span></label>
+                                <input type="text" id="reg-m-instruments" placeholder="Guitar Cổ Điển..." required class="w-full px-3 py-2 border rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Ngày vào CLB <span class="text-rose-500">*</span></label>
+                                <input type="date" id="reg-m-joindate" required class="w-full px-3 py-2 border rounded-lg">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Tải ảnh thẻ (3x4) <span class="text-rose-500">*</span></label>
+                            <input type="file" id="reg-m-photo-file" accept="image/*" required onchange="previewRegisterMemberImage(event)" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-slate-50">
+                        </div>
+
+                        <div class="flex justify-end gap-3 pt-4 border-t border-amber-200">
+                            <button type="button" onclick="switchMemberSubTab('book')" class="px-5 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-semibold text-xs">Hủy</button>
+                            <button type="submit" class="px-6 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 shadow">
+                                <i class="fa-solid fa-check"></i> Xác Nhận Lập Sổ
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: SOẠN VĂN BẢN THÔNG BÁO HÀNH CHÍNH NGHỊ ĐỊNH 30/2020/NĐ-CP -->
+        <div id="tab-notice-editor" class="hidden space-y-6 max-w-4xl mx-auto no-print">
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+                
+                <div class="bg-amber-900 text-white p-6 md:p-8 flex flex-wrap justify-between items-center gap-4 border-b border-amber-800">
+                    <div>
+                        <span class="text-amber-200 text-xs font-semibold uppercase tracking-wider">CÔNG CỤ SOẠN THẢO VĂN BẢN HÀNH CHÍNH</span>
+                        <h2 id="form-title-heading" class="text-xl md:text-2xl font-black mt-1">Soạn Thảo Thông Báo Chuẩn Word (NĐ 30)</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="fillSampleData()" class="px-3 py-1.5 bg-amber-800 hover:bg-amber-700 text-amber-100 border border-amber-600 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Điền Mẫu Nhanh
+                        </button>
+                        <button type="button" onclick="resetNoticeForm()" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-medium transition">
+                            <i class="fa-solid fa-rotate-right"></i> Làm Mới
+                        </button>
+                    </div>
+                </div>
+
+                <form id="noticeForm" onsubmit="handleSaveNotice(event)" class="p-6 md:p-8 space-y-6">
+                    <input type="hidden" id="editing-id" value="">
+                    
+                    <!-- Khối 1: Cơ quan & Quốc hiệu -->
+                    <div class="border-b pb-4 border-amber-200">
+                        <h2 class="text-base md:text-lg font-bold text-amber-900 flex items-center gap-2 mb-4">
+                            <span class="bg-amber-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">1</span>
+                            THÔNG TIN CƠ QUAN BAN HÀNH & ĐỊA DANH
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Cơ quan chủ quản (Tùy chọn)</label>
+                                <input type="text" id="organ-parent" placeholder="VD: TRƯỜNG THPT HỒNG BÀNG" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Cơ quan/Đơn vị ban hành <span class="text-rose-500">*</span></label>
+                                <input type="text" id="organ-name" required placeholder="VD: BAN CHỦ NHIỆM CLB GUITAR CỔ ĐIỂN" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Số / Ký hiệu văn bản <span class="text-rose-500">*</span></label>
+                                <input type="text" id="notice-number" required placeholder="VD: 05/TB-CLB" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Địa danh & Ngày tháng năm <span class="text-rose-500">*</span></label>
+                                <input type="text" id="notice-date" required placeholder="VD: Hải Phòng, ngày 10 tháng 08 năm 2026" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Khối 2: Tiêu đề & Trích yếu -->
+                    <div class="border-b pb-4 border-amber-200">
+                        <h2 class="text-base md:text-lg font-bold text-amber-900 flex items-center gap-2 mb-4">
+                            <span class="bg-amber-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">2</span>
+                            TIÊU ĐỀ & TRÍCH YẾU THÔNG BÁO
+                        </h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tên loại văn bản / Tiêu đề chính <span class="text-rose-500">*</span></label>
+                                <input type="text" id="notice-title" required placeholder="VD: THÔNG BÁO VỀ VIỆC TỔ CHỨC KỲ THI TUYỂN THÀNH VIÊN NĂM HỌC 2026" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm font-bold uppercase">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Trích yếu nội dung ngắn gọn</label>
+                                <input type="text" id="notice-summary" placeholder="VD: V/v Kế hoạch, địa điểm và thời gian tổ chức thi tuyển sinh hoạt CLB" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Khối 3: Nội dung chi tiết văn bản -->
+                    <div class="border-b pb-4 border-amber-200">
+                        <h2 class="text-base md:text-lg font-bold text-amber-900 flex items-center gap-2 mb-4">
+                            <span class="bg-amber-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">3</span>
+                            NỘI DUNG CHI TIẾT THÔNG BÁO
+                        </h2>
+                        <div class="space-y-3">
+                            <label class="block text-xs font-semibold text-slate-600">Nội dung văn bản (Mỗi dòng là một đoạn văn hoặc một mục): <span class="text-rose-500">*</span></label>
+                            <textarea id="notice-content" rows="8" required placeholder="Căn cứ kế hoạch hoạt động năm 2026...&#10;&#10;1. Thời gian và Địa điểm tổ chức:&#10;- Thời gian: 08h00 ngày 20/08/2026.&#10;- Địa điểm: Phòng Nghệ Thuật THPT Hồng Bàng.&#10;&#10;2. Quy định dự thi..." class="w-full p-3 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm leading-relaxed"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Khối 4: Nơi nhận & Ký tên -->
+                    <div>
+                        <h2 class="text-base md:text-lg font-bold text-amber-900 flex items-center gap-2 mb-4">
+                            <span class="bg-amber-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">4</span>
+                            NƠI NHẬN & NGƯỜI KÝ VĂN BẢN
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Nơi nhận (Mỗi dòng một nơi nhận)</label>
+                                <textarea id="notice-recipients" rows="4" placeholder="- BGH Nhà trường (để b/c);&#10;- Các thành viên CLB;&#10;- Lưu: VT, BCN." class="w-full p-2.5 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm"></textarea>
+                            </div>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Chức vụ người ký <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="signer-role" required placeholder="VD: TM. BAN CHỦ NHIỆM - CHỦ NHIỆM" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Họ và tên người ký <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="signer-name" required placeholder="VD: Nguyễn Văn A" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-800 focus:outline-none text-sm">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center pt-4 border-t border-slate-200">
+                        <button type="button" onclick="switchTab('home')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 px-6 rounded-xl transition text-sm">
+                            <i class="fa-solid fa-arrow-left"></i> Quay Lại
+                        </button>
+                        <button type="submit" class="bg-amber-800 hover:bg-amber-900 text-white font-bold py-3 px-8 rounded-xl shadow transition flex items-center gap-2 text-sm">
+                            <i class="fa-solid fa-file-word"></i> Xem Văn Bản & Xuất In Word
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- TAB 4: THÔNG BÁO BẢN TIN -->
+        <div id="tab-announcements" class="hidden bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200 no-print space-y-6 p-6 md:p-8 max-w-5xl mx-auto">
+            <div class="flex justify-between items-center border-b pb-4 border-amber-200">
+                <div>
+                    <h2 class="text-xl font-extrabold text-amber-900 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-bullhorn text-amber-800"></i> THÔNG BÁO CHÍNH THỨC TỪ BAN CHỦ NHIỆM
+                    </h2>
+                    <p class="text-xs md:text-sm text-slate-500">Ấn vào tiêu đề thông báo để xem chi tiết văn bản thông báo hành chính.</p>
+                </div>
+                <button onclick="switchTab('home')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1.5 px-3 rounded-lg text-xs transition">
+                    <i class="fa-solid fa-house"></i> Trang chủ
+                </button>
+            </div>
+
+            <!-- DANH SÁCH THÔNG BÁO dạng Accordion -->
+            <div id="public-announcement-list" class="space-y-3"></div>
+        </div>
+
+        <!-- TRANG HIỂN THỊ XEM TRƯỚC VĂN BẢN CHUẨN A4 / FILE WORD NGHỊ ĐỊNH 30 -->
+        <div id="view-paper-container" class="hidden space-y-6">
+            <div class="flex flex-wrap justify-between items-center bg-white p-4 rounded-xl shadow border border-slate-200 no-print gap-3">
+                <button onclick="switchTab('notice-editor')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 px-4 rounded-lg text-xs transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left"></i> Quay lại chỉnh sửa
+                </button>
+                
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="exportToWordFile()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 px-5 rounded-lg text-xs flex items-center gap-1.5 transition shadow">
+                        <i class="fa-solid fa-file-word"></i> Tải File Word (.doc)
+                    </button>
+                    <button onclick="triggerPrintNotice()" class="bg-amber-800 hover:bg-amber-900 text-white font-bold py-2 px-5 rounded-lg text-xs flex items-center gap-1.5 transition shadow">
+                        <i class="fa-solid fa-print"></i> In Văn Bản (A4)
+                    </button>
+                </div>
+            </div>
+
+            <!-- TỜ VĂN BẢN CHUẨN THEO NGHỊ ĐỊNH 30/2020/NĐ-CP -->
+            <div class="bg-slate-200/60 p-4 md:p-8 rounded-2xl overflow-x-auto flex justify-center border border-slate-300">
+                <div id="print-paper-area" class="a4-paper font-official text-black leading-relaxed">
+                    
+                    <!-- TIÊU ĐỀ TRÊN: QUỐC HIỆU & CƠ QUAN -->
+                    <div class="grid grid-cols-12 text-center items-start border-b-0 pb-2">
+                        <div class="col-span-5 text-center text-[13px] leading-snug">
+                            <p id="pv-organ-parent" class="uppercase font-normal"></p>
+                            <p id="pv-organ-name" class="font-bold uppercase tracking-tight"></p>
+                            <p id="pv-notice-number" class="mt-1 text-[12px] italic"></p>
+                        </div>
+
+                        <div class="col-span-7 text-center text-[13px] leading-snug">
+                            <p class="font-bold uppercase">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
+                            <p class="font-bold">Độc lập - Tự do - Hạnh phúc</p>
+                            <div class="w-32 h-[1px] bg-black mx-auto my-1"></div>
+                            <p id="pv-notice-date" class="italic text-[12px] mt-1"></p>
+                        </div>
+                    </div>
+
+                    <!-- TIÊU ĐỀ VĂN BẢN -->
+                    <div class="text-center my-6 space-y-1.5">
+                        <h1 id="pv-notice-title" class="text-base md:text-lg font-bold uppercase tracking-wide">THÔNG BÁO</h1>
+                        <p id="pv-notice-summary" class="font-bold text-sm md:text-base italic max-w-xl mx-auto"></p>
+                    </div>
+
+                    <!-- NỘI DUNG VĂN BẢN -->
+                    <div id="pv-notice-content" class="text-sm md:text-[15px] text-justify space-y-2.5 min-h-[300px] leading-relaxed my-6"></div>
+
+                    <!-- NƠI NHẬN & CHỮ KÝ -->
+                    <div class="grid grid-cols-12 pt-4 text-xs md:text-sm items-start">
+                        <div class="col-span-6 pr-2">
+                            <p class="font-bold italic text-[12px] underline">Nơi nhận:</p>
+                            <div id="pv-notice-recipients" class="text-[12px] space-y-0.5 mt-0.5 leading-normal pl-1"></div>
+                        </div>
+
+                        <div class="col-span-6 text-center pl-2">
+                            <p id="pv-signer-role" class="font-bold uppercase text-[13px] whitespace-pre-line"></p>
+                            <p class="text-[11px] italic text-slate-500 my-1">(Ký, ghi rõ họ tên & đóng dấu)</p>
+                            <div class="h-20"></div>
+                            <p id="pv-signer-name" class="font-bold text-[14px] uppercase"></p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- GIAO DIỆN SỔ THÀNH VIÊN 2 TRANG IN -->
+        <div id="book-form-container" class="bg-white rounded-xl p-4 md:p-6 shadow-2xl relative max-w-2xl mx-auto text-slate-800 space-y-4 mt-4 hidden no-print">
+            <!-- TRANG 1: THÔNG TIN CÁ NHÂN -->
+            <div class="print-page-1 border-4 border-double border-amber-900 rounded-xl p-4 md:p-5 bg-white space-y-3">
+                <div class="text-center font-bold text-amber-900 border-b border-amber-200 pb-2">
+                    <h2 class="text-sm md:text-base uppercase tracking-wider">A. THÔNG TIN THÀNH VIÊN</h2>
+                    <p class="text-[11px] text-slate-500 font-mono mt-0.5">Mã số: <span id="bf-id" class="font-bold text-amber-900"></span> <span class="text-emerald-600 font-bold ml-2">(Sổ chính thức)</span></p>
+                </div>
+
+                <div class="flex justify-center">
+                    <div class="w-24 h-32 border-2 border-amber-900 rounded bg-slate-50 overflow-hidden shadow-inner flex items-center justify-center">
+                        <img id="bf-photo" src="" class="w-full h-full object-cover hidden">
+                        <div id="bf-photo-placeholder" class="text-[10px] text-slate-400 text-center p-1">
+                            <i class="fa-solid fa-user text-2xl mb-0.5"></i><br>Ảnh thẻ 3x4
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5 text-xs px-2">
+                    <div class="flex items-center border-b border-dotted border-slate-300 pb-1">
+                        <span class="w-32 font-bold text-slate-700">Họ và tên</span>
+                        <span class="mr-2 font-bold">:</span>
+                        <span id="bf-fullname" class="flex-1 font-semibold text-amber-900"></span>
+                    </div>
+                    <div class="flex items-center border-b border-dotted border-slate-300 pb-1">
+                        <span class="w-32 font-bold text-slate-700">Ngày sinh</span>
+                        <span class="mr-2 font-bold">:</span>
+                        <span id="bf-dob" class="w-36"></span>
+                        <span class="font-bold text-slate-700 ml-2">Nam/Nữ</span>
+                        <span class="mx-2 font-bold">:</span>
+                        <span id="bf-gender" class="flex-1"></span>
+                    </div>
+                    <div class="flex items-center border-b border-dotted border-slate-300 pb-1">
+                        <span class="w-32 font-bold text-slate-700">Lớp</span>
+                        <span class="mr-2 font-bold">:</span>
+                        <span id="bf-classroom" class="flex-1"></span>
+                    </div>
+                    <div class="flex items-center border-b border-dotted border-slate-300 pb-1">
+                        <span class="w-32 font-bold text-slate-700">Trường</span>
+                        <span class="mr-2 font-bold">:</span>
+                        <span class="flex-1">THPT Hồng Bàng</span>
+                    </div>
+                    <div class="flex items-center border-b border-dotted border-slate-300 pb-1">
+                        <span class="w-32 font-bold text-slate-700">Câu lạc bộ trường</span>
+                        <span class="mr-2 font-bold">:</span>
+                        <span id="bf-schoolclub" class="flex-1 font-medium text-amber-900"></span>
+                    </div>
+                    <div class="flex items-center border-b border-dotted border-slate-300 pb-1">
+                        <span class="w-32 font-bold text-slate-700">Chức vụ</span>
+                        <span class="mr-2 font-bold">:</span>
+                        <span id="bf-role" class="flex-1 font-bold text-amber-900"></span>
+                    </div>
+                    <div class="flex items-center border-b border-dotted border-slate-300 pb-1">
+                        <span class="w-32 font-bold text-slate-700">Ngày vào CLB</span>
+                        <span class="mr-2 font-bold">:</span>
+                        <span id="bf-joindate" class="w-36"></span>
+                        <span class="font-bold text-slate-700 ml-2">Khóa thi ngày</span>
+                        <span class="mx-2 font-bold">:</span>
+                        <span id="bf-examdate" class="flex-1 font-medium text-amber-900"></span>
+                    </div>
+                    <div class="flex items-center border-b border-dotted border-slate-300 pb-1">
+                        <span class="w-32 font-bold text-slate-700">Chuyên môn / Nhạc cụ</span>
+                        <span class="mr-2 font-bold">:</span>
+                        <span id="bf-instruments" class="flex-1 font-medium text-amber-900"></span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 pt-2 text-center text-[11px] font-bold text-slate-700">
+                    <div>
+                        <p class="uppercase">THÀNH VIÊN</p>
+                        <p class="text-[9px] italic font-normal text-slate-400 mt-0.5">(Ký và ghi rõ họ tên)</p>
+                        <div class="h-10 flex items-center justify-center"></div>
+                        <p id="sign-fullname" class="text-amber-900"></p>
+                    </div>
+                    <div>
+                        <p class="uppercase">CHỦ NHIỆM</p>
+                        <p class="text-[9px] italic font-normal text-slate-400 mt-0.5">(Ký và đóng dấu)</p>
+                        <div class="h-10 flex items-center justify-center"></div>
+                        <p class="text-amber-900">Ban Chủ Nhiệm</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TRANG 2: QUÁ TRÌNH SINH HOẠT -->
+            <div class="print-page-2 border-4 border-double border-amber-900 rounded-xl p-4 md:p-5 bg-white space-y-3 mt-4">
+                <div class="text-center font-bold text-amber-900 border-b border-amber-200 pb-2">
+                    <h2 class="text-sm md:text-base font-extrabold uppercase tracking-wider">B. QUÁ TRÌNH SINH HOẠT</h2>
+                    <p class="text-[11px] text-slate-500 font-mono mt-0.5">Thành viên: <span id="bf-act-fullname" class="font-bold text-amber-900"></span> - Mã số: <span id="bf-act-id" class="font-bold text-amber-900"></span></p>
+                </div>
+
+                <div id="bf-activities-container" class="space-y-3 max-h-[500px] overflow-y-auto pr-1"></div>
+            </div>
+
+            <div class="flex justify-between items-center pt-2 border-t border-amber-200 no-print">
+                <p class="text-[11px] text-amber-800 italic"><i class="fa-solid fa-lock"></i> Sổ được phân tách 2 trang in cố định.</p>
+                <button onclick="triggerPrintMemberBook()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 rounded-lg text-xs flex items-center gap-1.5 transition shadow">
+                    <i class="fa-solid fa-print"></i> In Toàn Bộ Sổ (2 Trang)
+                </button>
+            </div>
+        </div>
+
+        <!-- PHIẾU IN A4 TỔNG HỢP THÍ SINH -->
+        <div id="print-area" class="hidden bg-white p-8 rounded-lg shadow-lg max-w-3xl mx-auto text-black leading-tight border border-slate-300">
+            <div class="text-center font-bold">
+                <p class="text-xs md:text-sm uppercase">CÂU LẠC BỘ NGHỆ THUẬT TRƯỜNG TRUNG HỌC PHỔ THÔNG HỒNG BÀNG</p>
+                <p class="text-sm md:text-base text-amber-900 uppercase">CÂU LẠC BỘ GUITAR CỔ ĐIỂN</p>
+                <h1 class="text-lg md:text-xl font-extrabold mt-2 tracking-wide">PHIẾU THÔNG TIN THÍ SINH</h1>
+                <p class="text-xs font-semibold">THAM GIA KÌ THI TUYỂN THÀNH VIÊN THƯỜNG NIÊN 2026</p>
+                <p class="text-xs text-right mt-1 italic">MÃ SỐ PHIẾU: <span id="p-card-id" class="font-mono font-bold"></span></p>
+            </div>
+
+            <hr class="my-3 border-black">
+
+            <!-- PHẦN 1 -->
+            <div class="mb-4">
+                <h2 class="font-bold text-xs md:text-sm underline mb-2">PHẦN 1: THÔNG TIN CỦA THÍ SINH</h2>
+                <div class="flex gap-4">
+                    <div class="w-24 h-32 border border-black flex items-center justify-center overflow-hidden shrink-0">
+                        <img id="p-photo" src="" class="hidden w-full h-full object-cover">
+                        <span id="p-photo-txt" class="text-xs text-center text-slate-400">Ảnh 3x4</span>
+                    </div>
+                    <div class="text-xs space-y-1 flex-1">
+                        <p><strong>Họ và tên:</strong> <span id="p-fullname"></span></p>
+                        <p><strong>Ngày sinh:</strong> <span id="p-dob"></span> &nbsp;&nbsp;&nbsp;&nbsp; <strong>Giới tính:</strong> <span id="p-gender"></span></p>
+                        <p><strong>Học sinh trường:</strong> <span id="p-school"></span> &nbsp;&nbsp;&nbsp;&nbsp; <strong>Lớp:</strong> <span id="p-classroom"></span></p>
+                        <p><strong>Số điện thoại:</strong> <span id="p-phone"></span></p>
+                        <p><strong>Email:</strong> <span id="p-email"></span></p>
+                        <div class="mt-1">
+                            <p><strong>2 môn thi đã đăng ký:</strong></p>
+                            <div id="p-subjects-list" class="grid grid-cols-2 gap-1 mt-0.5 pl-2 font-semibold"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PHẦN 2 -->
+            <div class="mb-4 border-t border-black pt-2">
+                <h2 class="font-bold text-xs md:text-sm underline mb-2">PHẦN 2: THÔNG TIN PHÒNG THI (BAN KHẢO THÍ ĐIỀN)</h2>
+                <div class="text-xs space-y-1.5">
+                    <p><strong>SỐ BÁO DANH (SBD):</strong> <span id="p-sbd" class="font-mono font-bold text-sm"></span></p>
+                    <div id="p-rooms-print-container" class="grid grid-cols-2 gap-2 mt-1"></div>
+                </div>
+            </div>
+
+            <!-- PHẦN 3 -->
+            <div class="mb-4 border-t border-black pt-2">
+                <h2 class="font-bold text-xs md:text-sm underline mb-2">PHẦN 3: KẾT QUẢ ĐÁNH GIÁ & ĐIỂM SỐ (BAN KHẢO THÍ ĐIỀN)</h2>
+                <div class="text-xs space-y-1.5">
+                    <div id="p-scores-print-container" class="grid grid-cols-2 gap-2 border p-2 text-center bg-slate-50"></div>
+                    
+                    <div class="pt-2 space-y-1">
+                        <p><strong>Điểm Trung Bình (ĐTB):</strong> <span id="p-dtb" class="font-bold text-sm"></span></p>
+                        <p id="p-conclusion-container"><strong>Kết luận:</strong> <span id="p-conclusion"></span></p>
+                        <p id="p-rank-container"><strong>Xếp loại:</strong> <span id="p-rank" class="font-bold uppercase"></span></p>
+                    </div>
+
+                    <div class="pt-2 border-t border-dotted border-slate-400 mt-2">
+                        <p><strong>Lịch sử & Phản hồi phúc tra:</strong></p>
+                        <div id="p-phuctra-history-print" class="mt-1 space-y-1 text-[11px] pl-2 border-l-2 border-slate-300 italic"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-center gap-4 no-print">
+                <button onclick="triggerPrintCandidateCard()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg flex items-center gap-2 text-sm">
+                    <i class="fa-solid fa-print"></i> In Phiếu Ngay
+                </button>
+                <button onclick="closePrintCard()" class="bg-slate-500 hover:bg-slate-600 text-white font-bold py-2 px-6 rounded-lg text-sm">
+                    Đóng Xem
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL QUẢN TRỊ (BAN KHẢO THÍ & BCN) -->
+    <div id="admin-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-3 md:p-6 z-50 no-print">
+        <div class="bg-white rounded-2xl max-w-6xl w-full h-[90vh] flex flex-col overflow-hidden shadow-2xl relative">
+            
+            <div class="bg-amber-900 text-white p-4 flex justify-between items-center shrink-0">
+                <h3 class="font-bold text-sm md:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-user-shield text-amber-300"></i> KHU VỰC QUẢN TRỊ (BAN KHẢO THÍ & BAN CHỦ NHIỆM)
+                </h3>
+                <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-2xl font-bold leading-none">&times;</button>
+            </div>
+
+            <!-- Login View -->
+            <div id="admin-login-view" class="p-8 text-center max-w-sm mx-auto w-full my-auto">
+                <div class="w-16 h-16 bg-amber-100 text-amber-800 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h4 class="font-bold text-slate-800 text-lg mb-1">Mật Khẩu Quản Trị</h4>
+                <p class="text-xs text-slate-500 mb-4">Mật khẩu mặc định: <code class="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-300 font-mono">admin123</code></p>
+                <input type="password" id="admin-password" placeholder="Nhập mật khẩu..." class="w-full px-3 py-2 border rounded-lg mb-3 text-center focus:outline-none focus:ring-2 focus:ring-amber-800 text-sm" onkeyup="if(event.key==='Enter') verifyPassword()">
+                <p id="login-error" class="text-rose-500 text-xs mb-3 hidden"><i class="fa-solid fa-circle-exclamation"></i> Mật khẩu không chính xác!</p>
+                <button id="btnLogin" onclick="verifyPassword()" class="w-full bg-amber-800 hover:bg-amber-900 text-white font-bold py-2.5 rounded-lg transition text-sm flex items-center justify-center gap-2">
+                    <span>Đăng Nhập Quản Trị</span>
+                </button>
+            </div>
+
+            <!-- Dashboard View -->
+            <div id="admin-dashboard-view" class="hidden flex-1 flex-col p-4 md:p-6 overflow-hidden space-y-4">
+                
+                <div class="flex gap-2 border-b pb-2 shrink-0 flex-wrap">
+                    <button onclick="switchAdminTab('candidates')" id="admin-tab-btn-candidates" class="px-4 py-2 rounded-lg bg-amber-800 text-white text-xs font-bold transition">
+                        <i class="fa-solid fa-users-rectangle"></i> Quản Lý Thí Sinh & Điểm Thi
+                    </button>
+                    <button onclick="switchAdminTab('reappeals')" id="admin-tab-btn-reappeals" class="px-4 py-2 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold transition relative flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-circle-exclamation"></i> Danh Sách Phúc Tra 
+                        <span id="reappeal-badge-count" class="bg-rose-600 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold hidden">0</span>
+                    </button>
+                    <button onclick="switchAdminTab('members')" id="admin-tab-btn-members" class="px-4 py-2 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold transition">
+                        <i class="fa-solid fa-book-bookmark"></i> Quản Lý Sổ Thành Viên
+                    </button>
+                    <button onclick="switchAdminTab('announcements')" id="admin-tab-btn-announcements" class="px-4 py-2 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold transition">
+                        <i class="fa-solid fa-bullhorn"></i> Quản Lý Văn Bản & Thông Báo
+                    </button>
+                </div>
+
+                <!-- SECTION 1: CANDIDATES -->
+                <div id="admin-section-candidates" class="flex-1 flex flex-col space-y-3 overflow-hidden">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 shrink-0">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full md:w-auto text-xs">
+                            <div class="bg-amber-50 border border-amber-200 p-2 rounded-lg text-center">
+                                <span class="text-slate-500 block">Tổng thí sinh</span>
+                                <strong id="stat-total" class="text-lg text-amber-900">0</strong>
+                            </div>
+                            <div class="bg-blue-50 border border-blue-200 p-2 rounded-lg text-center">
+                                <span class="text-slate-500 block">Lý thuyết âm nhạc</span>
+                                <strong id="stat-ltan" class="text-lg text-blue-900">0</strong>
+                            </div>
+                            <div class="bg-emerald-50 border border-emerald-200 p-2 rounded-lg text-center">
+                                <span class="text-slate-500 block">Guitar Cổ điển</span>
+                                <strong id="stat-gcd" class="text-lg text-emerald-900">0</strong>
+                            </div>
+                            <div class="bg-purple-50 border border-purple-200 p-2 rounded-lg text-center">
+                                <span class="text-slate-500 block">Guitar Đệm hát / Thanh nhạc</span>
+                                <strong id="stat-other" class="text-lg text-purple-900">0</strong>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+                            <button onclick="openAddCandidateModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-3 rounded-lg flex items-center gap-1.5 transition shadow">
+                                <i class="fa-solid fa-user-plus"></i> + Thêm Hồ Sơ Mới
+                            </button>
+                            <button onclick="exportCandidatesExcel()" class="bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold py-2 px-3 rounded-lg flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-file-excel"></i> Xuất Excel Thí Sinh
+                            </button>
+                            <button onclick="deleteAllCandidates()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold py-2 px-3 rounded-lg flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-trash-can"></i> Xóa Tất Cả
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="relative shrink-0">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                        <input type="text" id="admin-search-input" oninput="filterAdminTable()" placeholder="Tìm kiếm nhanh thí sinh theo Tên, Lớp, SĐT hoặc Mã phiếu..." class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-amber-800">
+                    </div>
+
+                    <div class="flex-1 overflow-auto border rounded-xl bg-white shadow-inner">
+                        <table class="w-full text-xs text-left text-slate-600">
+                            <thead class="bg-amber-900 text-amber-100 uppercase font-bold sticky top-0 border-b z-10">
+                                <tr>
+                                    <th class="p-3">Mã Phiếu</th>
+                                    <th class="p-3">Họ và Tên</th>
+                                    <th class="p-3">SBD</th>
+                                    <th class="p-3">Lớp</th>
+                                    <th class="p-3">2 Môn Thi</th>
+                                    <th class="p-3">ĐTB</th>
+                                    <th class="p-3">Trạng Thái Phúc Tra</th>
+                                    <th class="p-3">Trạng Thái/Kết Luận</th>
+                                    <th class="p-3 text-center">Thao Tác Ban Quản Trị</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-table-body" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SECTION PHÚC TRA -->
+                <div id="admin-section-reappeals" class="hidden flex-1 flex flex-col space-y-3 overflow-hidden">
+                    <div class="flex justify-between items-center shrink-0 border-b pb-2">
+                        <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-envelope-open-text text-amber-800"></i> YÊU CẦU PHÚC TRA CỦA THÍ SINH
+                        </h4>
+                        <span class="text-xs text-slate-500">Ban khảo thí điền điểm mới khi có sai sót / BCN thực hiện phản hồi & từ chối</span>
+                    </div>
+
+                    <div class="flex-1 overflow-auto border rounded-xl bg-white shadow-inner">
+                        <table class="w-full text-xs text-left text-slate-600">
+                            <thead class="bg-amber-900 text-amber-100 uppercase font-bold sticky top-0 border-b z-10">
+                                <tr>
+                                    <th class="p-3">Mã Phiếu</th>
+                                    <th class="p-3">Họ và Tên</th>
+                                    <th class="p-3">Nội Dung Phúc Tra</th>
+                                    <th class="p-3">Trạng Thái Phúc Tra</th>
+                                    <th class="p-3 text-center">Thao Tác Phản Hồi / Xuất Điểm</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-reappeals-table-body" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SECTION 2: MEMBERS & BCN -->
+                <div id="admin-section-members" class="hidden flex-1 flex flex-col space-y-3 overflow-hidden">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 shrink-0">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full md:w-auto text-xs">
+                            <div class="bg-amber-50 border border-amber-200 p-2 rounded-lg text-center">
+                                <span class="text-slate-500 block">Tổng số thành viên</span>
+                                <strong id="stat-m-total" class="text-lg text-amber-900">0</strong>
+                            </div>
+                            <div class="bg-blue-50 border border-blue-200 p-2 rounded-lg text-center">
+                                <span class="text-slate-500 block">Chủ nhiệm / BCN</span>
+                                <strong id="stat-m-bcn" class="text-lg text-blue-900">0</strong>
+                            </div>
+                            <div class="bg-emerald-50 border border-emerald-200 p-2 rounded-lg text-center">
+                                <span class="text-slate-500 block">Thành viên thường</span>
+                                <strong id="stat-m-reg" class="text-lg text-emerald-900">0</strong>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+                            <button onclick="openMemberAddModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-3 rounded-lg flex items-center gap-1.5 transition shadow">
+                                <i class="fa-solid fa-user-plus"></i> + Thêm Sổ Thành Viên
+                            </button>
+                            <button onclick="exportMembersExcel()" class="bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold py-2 px-3 rounded-lg flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-file-excel"></i> Xuất Sổ Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col md:flex-row gap-2 shrink-0">
+                        <div class="relative flex-1">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                            <input type="text" id="admin-member-search" oninput="filterAdminMemberTable()" placeholder="Tìm kiếm tên, mã TV, lớp..." class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-amber-800">
+                        </div>
+                        <select id="admin-member-role" onchange="filterAdminMemberTable()" class="px-3 py-1.5 border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-amber-800 bg-white">
+                            <option value="">Tất cả chức vụ</option>
+                            <option value="Chủ nhiệm">Chủ nhiệm</option>
+                            <option value="Phó chủ nhiệm">Phó chủ nhiệm</option>
+                            <option value="Thành viên">Thành viên</option>
+                            <option value="Cựu thành viên">Cựu thành viên</option>
+                        </select>
+                    </div>
+
+                    <div class="flex-1 overflow-auto border rounded-xl bg-white shadow-inner">
+                        <table class="w-full text-xs text-left text-slate-600">
+                            <thead class="bg-amber-900 text-amber-100 uppercase font-bold sticky top-0 border-b z-10">
+                                <tr>
+                                    <th class="p-3">Mã TV</th>
+                                    <th class="p-3">Họ và Tên</th>
+                                    <th class="p-3">Lớp</th>
+                                    <th class="p-3">Chức Vụ</th>
+                                    <th class="p-3">Nhạc Cụ</th>
+                                    <th class="p-3">SĐT</th>
+                                    <th class="p-3 text-center">Thao Tác Ban Quản Trị</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-member-table-body" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SECTION 3: ĐĂNG & QUẢN LÝ THÔNG BÁO -->
+                <div id="admin-section-announcements" class="hidden flex-1 flex flex-col space-y-4 overflow-hidden">
+                    <div class="flex justify-between items-center shrink-0 border-b pb-2">
+                        <h4 class="font-bold text-amber-900 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-file-contract"></i> DANH SÁCH VĂN BẢN THÔNG BÁO HÀNH CHÍNH
+                        </h4>
+                        <button onclick="switchTab('notice-editor'); closeAdminModal();" class="bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold py-1.5 px-3 rounded-lg flex items-center gap-1 transition shadow">
+                            <i class="fa-solid fa-plus"></i> Soạn Văn Bản NĐ30 Mới
+                        </button>
+                    </div>
+
+                    <div class="flex-1 overflow-auto border rounded-xl bg-white shadow-inner">
+                        <table class="w-full text-xs text-left text-slate-600">
+                            <thead class="bg-amber-900 text-amber-100 uppercase font-bold sticky top-0 border-b z-10">
+                                <tr>
+                                    <th class="p-3">Số Ký Hiệu</th>
+                                    <th class="p-3">Tiêu Đề / Trích Yếu</th>
+                                    <th class="p-3">Cơ Quan Ban Hành</th>
+                                    <th class="p-3">Người Ký</th>
+                                    <th class="p-3 text-center">Thao Tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-announcement-table-body" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODAL PHẢN HỒI PHÚC TRA -->
+    <div id="reappeal-respond-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50 no-print">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl relative space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3 border-slate-200">
+                <h3 class="font-bold text-base text-amber-900 flex items-center gap-2">
+                    <i class="fa-solid fa-reply"></i> PHẢN HỒI YÊU CẦU PHÚC TRA (BAN CHỦ NHIỆM)
+                </h3>
+                <button onclick="closeReappealRespondModal()" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
+            </div>
+
+            <div class="space-y-4 text-xs">
+                <input type="hidden" id="resp-candidate-id">
+                
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
+                    <p><strong>Thí sinh:</strong> <span id="resp-candidate-name" class="font-bold text-amber-900"></span> - Mã phiếu: <span id="resp-candidate-id-text" class="font-mono"></span></p>
+                    <p><strong>Nội dung phúc tra của thí sinh:</strong></p>
+                    <div id="resp-candidate-content" class="p-2 bg-amber-50 rounded border border-amber-200 font-medium text-slate-800"></div>
+                </div>
+
+                <div class="bg-white p-3 rounded-lg border border-amber-300 space-y-2">
+                    <h4 class="font-bold text-amber-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-calculator"></i> BẢNG ĐIỂM XÁC NHẬN (BAN KHẢO THÍ ĐIỀN NẾU SAI SÓT)
+                    </h4>
+                    <div id="resp-scores-table-container" class="space-y-2"></div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Ghi chú / Lời nhắn phản hồi thí sinh:</label>
+                    <textarea id="resp-note-input" rows="2" placeholder="Nhập lý do hoặc phản hồi cho thí sinh..." class="w-full p-2 border rounded-lg text-xs focus:ring-2 focus:ring-amber-800 focus:outline-none"></textarea>
+                </div>
+
+                <div class="flex justify-between items-center pt-3 border-t">
+                    <button type="button" onclick="rejectReappeal()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-bold flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-circle-xmark"></i> Từ Chối Phúc Tra (Giữ Nguyên Điểm)
+                    </button>
+
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeReappealRespondModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-semibold">Hủy</button>
+                        <button type="button" onclick="acceptReappeal()" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-bold shadow flex items-center gap-1">
+                            <i class="fa-solid fa-check-circle"></i> Xác Nhận Cập Nhật Điểm Mới
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SỬA PHIẾU THÍ SINH -->
+    <div id="edit-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50 no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3 border-slate-200">
+                <h3 id="edit-modal-title" class="font-bold text-base text-amber-900 flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square"></i> CẬP NHẬT PHIẾU THÍ SINH
+                </h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
+            </div>
+
+            <form id="editForm" onsubmit="handleSaveEdit(event)" class="space-y-4 text-xs">
+                <input type="hidden" id="edit-id">
+
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <h4 class="font-bold text-slate-800 text-sm border-b pb-1">1. THÔNG TIN THÍ SINH</h4>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">Mã Phiếu:</label>
+                            <input type="text" id="edit-id-display" disabled class="w-full px-3 py-1.5 bg-slate-200 border rounded font-mono font-bold text-amber-900">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Họ và Tên <span class="text-rose-500">*</span></label>
+                            <input type="text" id="edit-fullname" required class="w-full px-3 py-1.5 border rounded">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">Ngày sinh</label>
+                            <input type="date" id="edit-dob" required class="w-full px-3 py-1.5 border rounded">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Giới tính</label>
+                            <select id="edit-gender" required class="w-full px-3 py-1.5 border rounded">
+                                <option value="Nam">Nam</option>
+                                <option value="Nữ">Nữ</option>
+                                <option value="Khác">Khác</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Lớp</label>
+                            <input type="text" id="edit-classroom" required class="w-full px-3 py-1.5 border rounded">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">Số điện thoại</label>
+                            <input type="tel" id="edit-phone" class="w-full px-3 py-1.5 border rounded">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Email</label>
+                            <input type="email" id="edit-email" class="w-full px-3 py-1.5 border rounded">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Đăng ký môn thi (Lý thuyết âm nhạc bắt buộc + Chọn 1 môn):</label>
+                        <div class="grid grid-cols-2 gap-2 mt-1">
+                            <label class="flex items-center gap-1.5 font-bold text-amber-900"><input type="checkbox" checked disabled class="rounded"> Lý thuyết âm nhạc (Bắt buộc)</label>
+                            <label class="flex items-center gap-1.5"><input type="radio" name="edit-optional-sub" value="Guitar cổ điển"> Guitar cổ điển</label>
+                            <label class="flex items-center gap-1.5"><input type="radio" name="edit-optional-sub" value="Guitar đệm hát"> Guitar đệm hát</label>
+                            <label class="flex items-center gap-1.5"><input type="radio" name="edit-optional-sub" value="Thanh nhạc"> Thanh nhạc</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50/70 p-4 rounded-xl border border-blue-200 space-y-3">
+                    <h4 class="font-bold text-blue-900 text-sm border-b border-blue-200 pb-1">2. SỐ BÁO DANH & PHÒNG THI</h4>
+                    <div>
+                        <label class="block font-bold text-blue-900 mb-1">Số Báo Danh (SBD):</label>
+                        <input type="text" id="edit-sbd" placeholder="VD: CGC - 1015" class="w-full px-3 py-1.5 border border-blue-300 rounded font-mono font-bold text-blue-900">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="edit-rooms-inputs-container"></div>
+                </div>
+
+                <div class="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 space-y-3">
+                    <h4 class="font-bold text-emerald-900 text-sm border-b border-emerald-200 pb-1">3. NHẬP ĐIỂM CHO 2 MÔN THI (BAN KHẢO THÍ)</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="edit-scores-inputs-container"></div>
+                </div>
+
+                <div class="bg-amber-50/70 p-4 rounded-xl border border-amber-300 space-y-3">
+                    <h4 class="font-bold text-amber-900 text-sm border-b border-amber-300 pb-1">4. XEM XẾT MỨC ĐẢM BẢO CHẤT LƯỢNG ĐẦU VÀO & KẾT LUẬN (BAN CHỦ NHIỆM)</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">Kết luận xét tuyển:</label>
+                            <select id="edit-status" onchange="toggleRankVisibility()" class="w-full px-3 py-1.5 border rounded font-semibold text-slate-800">
+                                <option value="Chưa xét">Chưa xét (Đang chờ xem xét)</option>
+                                <option value="ĐỦ">ĐỦ ĐIỀU KIỆN</option>
+                                <option value="KHÔNG ĐỦ">KHÔNG ĐỦ ĐIỀU KIỆN</option>
+                            </select>
+                        </div>
+                        <div id="edit-rank-box">
+                            <label class="block font-semibold mb-1">Xếp loại thành viên:</label>
+                            <select id="edit-rank" class="w-full px-3 py-1.5 border rounded font-bold text-emerald-800">
+                                <option value="CHÍNH THỨC">CHÍNH THỨC</option>
+                                <option value="DỰ BỊ">DỰ BỊ</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-semibold">Hủy</button>
+                    <button type="submit" class="px-6 py-2 bg-amber-800 hover:bg-amber-900 text-white rounded-lg font-bold shadow">Lưu Thông Tin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL SỬA SỔ THÀNH VIÊN -->
+    <div id="member-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50 no-print">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl relative space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3 border-slate-200">
+                <h3 class="font-bold text-base text-amber-900 flex items-center gap-2">
+                    <i class="fa-solid fa-book-medical"></i> CẬP NHẬT SỔ & QUÁ TRÌNH SINH HOẠT
+                </h3>
+                <button onclick="closeMemberModal()" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
+            </div>
+
+            <form id="memberForm" onsubmit="handleSaveMember(event)" class="space-y-4 text-xs">
+                <input type="hidden" id="edit-member-id">
+                
+                <div class="space-y-3">
+                    <h4 class="font-bold text-amber-900 uppercase tracking-wide border-b pb-1">1. Thông tin cá nhân</h4>
+                    <div class="grid grid-cols-1 gap-2">
+                        <div>
+                            <label class="block font-semibold mb-1">Họ và Tên <span class="text-rose-500">*</span></label>
+                            <input type="text" id="m-fullname" required class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-amber-800">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">Ngày sinh <span class="text-rose-500">*</span></label>
+                            <input type="date" id="m-dob" required class="w-full px-3 py-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Giới tính <span class="text-rose-500">*</span></label>
+                            <select id="m-gender" required class="w-full px-3 py-2 border rounded bg-white">
+                                <option value="Nam">Nam</option>
+                                <option value="Nữ">Nữ</option>
+                                <option value="Khác">Khác</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">Lớp <span class="text-rose-500">*</span></label>
+                            <input type="text" id="m-classroom" required class="w-full px-3 py-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Chức vụ trong CLB <span class="text-rose-500">*</span></label>
+                            <select id="m-role" required class="w-full px-3 py-2 border rounded bg-white font-bold text-amber-900">
+                                <option value="Chủ nhiệm">Chủ nhiệm</option>
+                                <option value="Phó chủ nhiệm">Phó chủ nhiệm</option>
+                                <option value="Thành viên">Thành viên</option>
+                                <option value="Cựu thành viên">Cựu thành viên</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">Số điện thoại</label>
+                            <input type="tel" id="m-phone" class="w-full px-3 py-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Email</label>
+                            <input type="email" id="m-email" class="w-full px-3 py-2 border rounded">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">CLB Trường</label>
+                            <input type="text" id="m-schoolclub" class="w-full px-3 py-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Khóa thi ngày</label>
+                            <input type="date" id="m-examdate" class="w-full px-3 py-2 border rounded">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">Chuyên môn / Nhạc cụ</label>
+                            <input type="text" id="m-instruments" class="w-full px-3 py-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Ngày vào CLB</label>
+                            <input type="date" id="m-joindate" class="w-full px-3 py-2 border rounded">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QUẢN LÝ QUÁ TRÌNH SINH HOẠT -->
+                <div class="space-y-3 pt-2 border-t">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-amber-900 uppercase tracking-wide">2. Quá trình sinh hoạt & Hoạt động</h4>
+                        <button type="button" onclick="addActivityInput()" class="px-2.5 py-1 bg-amber-800 hover:bg-amber-900 text-white rounded text-[11px] font-bold">
+                            + Thêm Hoạt Động
+                        </button>
+                    </div>
+                    <div id="m-activities-edit-list" class="space-y-2 max-h-48 overflow-y-auto p-1"></div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t">
+                    <button type="button" onclick="closeMemberModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-semibold">Hủy</button>
+                    <button type="submit" class="px-6 py-2 bg-amber-800 hover:bg-amber-900 text-white rounded-lg font-bold shadow">Lưu Sổ Thành Viên</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT HỆ THỐNG XỬ LÝ TOÀN BỘ LOGIC -->
+    <script>
+        const ADMIN_PASS = "admin123";
+        
+        // MẪU DỮ LIỆU BAN ĐẦU
+        const DEFAULT_CANDIDATES = [
+            {
+                id: "TS2026-001",
+                fullname: "Nguyễn Văn An",
+                dob: "2008-05-15",
+                gender: "Nam",
+                school: "THPT Hồng Bàng",
+                classroom: "10A1",
+                phone: "0912345678",
+                email: "nguyenvanan@gmail.com",
+                subjects: ["Lý thuyết âm nhạc", "Guitar cổ điển"],
+                photo: "",
+                sbd: "CGC-1001",
+                rooms: { "Lý thuyết âm nhạc": "Phòng A101", "Guitar cổ điển": "Phòng B202" },
+                scores: { "Lý thuyết âm nhạc": 8.5, "Guitar cổ điển": 9.0 },
+                reappeals: [],
+                status: "ĐỦ",
+                rank: "CHÍNH THỨC"
+            }
+        ];
+
+        const DEFAULT_MEMBERS = [
+            {
+                id: "TV-2026-001",
+                fullname: "Trần Minh Quang",
+                gender: "Nam",
+                dob: "2007-03-20",
+                classroom: "11A4",
+                schoolclub: "CLB Guitar Cổ Điển",
+                examdate: "2025-09-10",
+                phone: "0987654321",
+                email: "quang.tm@gmail.com",
+                instruments: "Guitar Cổ Điển, Harmony",
+                joindate: "2025-09-15",
+                role: "Chủ nhiệm",
+                photo: "",
+                activities: [
+                    { date: "2025-10-20", content: "Tham gia Biểu diễn chào mừng ngày 20/10", evaluator: "Ban Chủ Nhiệm" },
+                    { date: "2025-11-20", content: "Đạt giải Nhất Tiết mục Văn nghệ Tri ân Thầy Cô 20/11", evaluator: "Đoàn Trường" }
+                ]
+            }
+        ];
+
+        const DEFAULT_ANNOUNCEMENTS = [
+            {
+                id: "TB-2026-01",
+                organParent: "TRƯỜNG THPT HỒNG BÀNG",
+                organName: "BAN CHỦ NHIỆM CLB GUITAR CỔ ĐIỂN",
+                noticeNumber: "01/TB-CLB",
+                noticeDate: "Hải Phòng, ngày 10 tháng 08 năm 2026",
+                noticeTitle: "THÔNG BÁO VỀ VIỆC TỔ CHỨC KỲ THI TUYỂN THÀNH VIÊN MỚI NĂM HỌC 2026",
+                noticeSummary: "V/v Kế hoạch, thời gian và địa điểm thi tuyển thành viên CLB Guitar Cổ Điển",
+                noticeContent: "Căn cứ kế hoạch hoạt động năm học 2026 và quyết định của Ban Chủ Nhiệm Club Guitar Cổ Điển;\n\nBan Chủ Nhiệm thông báo đến toàn thể học sinh kỳ thi tuyển thành viên mới cụ thể như sau:\n\n1. Môn thi đăng ký:\n- Lý thuyết âm nhạc (Bắt buộc cho tất cả thí sinh dự thi).\n- Chọn 1 trong các môn năng khiếu: Guitar cổ điển, Guitar đệm hát hoặc Thanh nhạc.\n\n2. Thời gian và Địa điểm:\n- Thời gian: 08h00 ngày 25 tháng 08 năm 2026.\n- Địa điểm: Phòng Nghệ thuật (Tầng 3) - Trường THPT Hồng Bàng.\n\n3. Đăng ký tham gia:\nHọc sinh đăng ký trực tuyến trên hệ thống website chính thức của CLB trước ngày 22/08/2026.",
+                noticeRecipients: "- Ban BGH Nhà trường (để b/c);\n- Các thí sinh đăng ký dự thi;\n- Lưu: Văn phòng, BCN.",
+                signerRole: "TM. BAN CHỦ NHIỆM\nCHỦ NHIỆM",
+                signerName: "NGUYỄN VĂN A"
+            }
+        ];
+
+        // TẢI & LƯU DỮ LIỆU TỪ LOCALSTORAGE
+        let candidates = JSON.parse(localStorage.getItem("club_candidates")) || DEFAULT_CANDIDATES;
+        let members = JSON.parse(localStorage.getItem("club_members")) || DEFAULT_MEMBERS;
+        let announcements = JSON.parse(localStorage.getItem("club_announcements")) || DEFAULT_ANNOUNCEMENTS;
+
+        let candidatePhotoBase64 = "";
+        let registerMemberPhotoBase64 = "";
+        let currentLookupCandidate = null;
+        let currentLookupMember = null;
+        let currentNotice = null;
+
+        function saveData() {
+            localStorage.setItem("club_candidates", JSON.stringify(candidates));
+            localStorage.setItem("club_members", JSON.stringify(members));
+            localStorage.setItem("club_announcements", JSON.stringify(announcements));
+            updateBadges();
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `p-3 px-4 rounded-xl text-xs font-semibold shadow-xl border flex items-center gap-2 pointer-events-auto transition duration-300 transform translate-y-2 opacity-0 ${
+                type === 'success' ? 'bg-amber-900 text-amber-200 border-amber-700' : 'bg-rose-900 text-rose-200 border-rose-700'
+            }`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-amber-300' : 'fa-circle-exclamation text-rose-300'}"></i> <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function updateBadges() {
+            let pendingReappeals = 0;
+            candidates.forEach(c => {
+                if (c.reappeals && c.reappeals.some(r => r.status === "Chờ xử lý")) pendingReappeals++;
+            });
+
+            const navBadge = document.getElementById("nav-badge-count");
+            const btnBadge = document.getElementById("btn-badge-count");
+            const reappealBadge = document.getElementById("reappeal-badge-count");
+
+            if (pendingReappeals > 0) {
+                navBadge.textContent = pendingReappeals;
+                navBadge.classList.remove("hidden");
+                if (btnBadge) {
+                    btnBadge.textContent = pendingReappeals;
+                    btnBadge.classList.remove("hidden");
+                }
+                if (reappealBadge) {
+                    reappealBadge.textContent = pendingReappeals;
+                    reappealBadge.classList.remove("hidden");
+                }
+            } else {
+                navBadge.classList.add("hidden");
+                if (btnBadge) btnBadge.classList.add("hidden");
+                if (reappealBadge) reappealBadge.classList.add("hidden");
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            saveData();
+            renderPublicAnnouncements();
+            switchTab('home');
+        });
+
+        // CHUYỂN TAB TRANG CHÍNH
+        function switchTab(tabName) {
+            ['home', 'candidates', 'members', 'notice-editor', 'announcements'].forEach(t => {
+                const tabEl = document.getElementById(`tab-${t}`);
+                if (tabEl) tabEl.classList.add('hidden');
+            });
+
+            document.getElementById('view-paper-container').classList.add('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-amber-800', 'text-white');
+                btn.classList.add('text-amber-200');
+            });
+
+            const targetTab = document.getElementById(`tab-${tabName}`);
+            if (targetTab) targetTab.classList.remove('hidden');
+
+            const btnTab = document.getElementById(`btn-tab-${tabName}`);
+            if (btnTab) {
+                btnTab.classList.add('bg-amber-800', 'text-white');
+                btnTab.classList.remove('text-amber-200');
+            }
+
+            if (tabName === 'announcements') renderPublicAnnouncements();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // CHUYỂN SUB-TAB THÍ SINH
+        function switchCandidateSubTab(subTab) {
+            const regBox = document.getElementById('candidate-sub-register');
+            const lkBox = document.getElementById('candidate-sub-lookup');
+            const btnReg = document.getElementById('btn-sub-register');
+            const btnLk = document.getElementById('btn-sub-lookup');
+
+            if (subTab === 'register') {
+                regBox.classList.remove('hidden');
+                lkBox.classList.add('hidden');
+                btnReg.className = "flex-1 py-3 px-4 rounded-xl font-bold text-xs md:text-sm transition bg-amber-800 text-white shadow";
+                btnLk.className = "flex-1 py-3 px-4 rounded-xl font-bold text-xs md:text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200";
+            } else {
+                regBox.classList.add('hidden');
+                lkBox.classList.remove('hidden');
+                btnLk.className = "flex-1 py-3 px-4 rounded-xl font-bold text-xs md:text-sm transition bg-amber-800 text-white shadow";
+                btnReg.className = "flex-1 py-3 px-4 rounded-xl font-bold text-xs md:text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200";
+            }
+        }
+
+        // CHUYỂN SUB-TAB THÀNH VIÊN
+        function switchMemberSubTab(subTab) {
+            const bookBox = document.getElementById('member-sub-book');
+            const regBox = document.getElementById('member-sub-register');
+            const btnBook = document.getElementById('btn-sub-member-book');
+            const btnReg = document.getElementById('btn-sub-member-register');
+
+            if (subTab === 'book') {
+                bookBox.classList.remove('hidden');
+                regBox.classList.add('hidden');
+                btnBook.className = "flex-1 py-3 px-4 rounded-xl font-bold text-xs md:text-sm transition bg-amber-800 text-white shadow";
+                btnReg.className = "flex-1 py-3 px-4 rounded-xl font-bold text-xs md:text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200";
+            } else {
+                bookBox.classList.add('hidden');
+                regBox.classList.remove('hidden');
+                btnReg.className = "flex-1 py-3 px-4 rounded-xl font-bold text-xs md:text-sm transition bg-amber-800 text-white shadow";
+                btnBook.className = "flex-1 py-3 px-4 rounded-xl font-bold text-xs md:text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200";
+            }
+        }
+
+        // TẢI VÀ HÌNH ẢNH PREVIEW
+        function previewImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    candidatePhotoBase64 = e.target.result;
+                    document.getElementById('avatar-preview').src = candidatePhotoBase64;
+                    document.getElementById('avatar-preview').classList.remove('hidden');
+                    document.getElementById('avatar-placeholder').classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function previewRegisterMemberImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = e => registerMemberPhotoBase64 = e.target.result;
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function validateSubjectSelection() { toggleSubmitBtn(); }
+
+        function toggleSubmitBtn() {
+            const check = document.getElementById('commitment-check').checked;
+            const opt = document.querySelector('input[name="optional-subject"]:checked');
+            const btn = document.getElementById('submitBtn');
+
+            if (check && opt) {
+                btn.disabled = false;
+                btn.className = "bg-amber-800 hover:bg-amber-900 text-white font-bold py-3 px-8 rounded-xl shadow transition flex items-center gap-2 text-sm cursor-pointer";
+            } else {
+                btn.disabled = true;
+                btn.className = "bg-slate-400 text-white font-bold py-3 px-8 rounded-xl shadow transition flex items-center gap-2 text-sm cursor-not-allowed";
+            }
+        }
+
+        // LOGIC ĐĂNG KÝ THÍ SINH
+        function handleRegister(e) {
+            e.preventDefault();
+            const optionalSub = document.querySelector('input[name="optional-subject"]:checked').value;
+            const newId = "TS2026-" + String(candidates.length + 1).padStart(3, '0');
+
+            const newCandidate = {
+                id: newId,
+                fullname: document.getElementById('fullname').value.trim(),
+                dob: document.getElementById('dob').value,
+                gender: document.getElementById('gender').value,
+                school: document.getElementById('school').value.trim(),
+                classroom: document.getElementById('classroom').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+                email: document.getElementById('email').value.trim(),
+                subjects: ["Lý thuyết âm nhạc", optionalSub],
+                photo: candidatePhotoBase64,
+                sbd: "Chưa cấp",
+                rooms: { "Lý thuyết âm nhạc": "Chưa xếp", [optionalSub]: "Chưa xếp" },
+                scores: { "Lý thuyết âm nhạc": null, [optionalSub]: null },
+                reappeals: [],
+                status: "Chưa xét",
+                rank: "CHÍNH THỨC"
+            };
+
+            candidates.push(newCandidate);
+            saveData();
+
+            showToast(`Đăng ký thành công! Mã số phiếu: ${newId}`);
+            document.getElementById('registrationForm').reset();
+            document.getElementById('avatar-preview').classList.add('hidden');
+            document.getElementById('avatar-placeholder').classList.remove('hidden');
+            candidatePhotoBase64 = "";
+            toggleSubmitBtn();
+
+            switchCandidateSubTab('lookup');
+            document.getElementById('lookup-keyword').value = newId;
+            searchCandidate();
+        }
+
+        // TRA CỨU HỒ SƠ THÍ SINH
+        function searchCandidate() {
+            const kw = document.getElementById('lookup-keyword').value.trim().toLowerCase();
+            const msgEl = document.getElementById('lookup-result-msg');
+            const cardEl = document.getElementById('lookup-card-detail');
+
+            if (!kw) {
+                msgEl.innerHTML = '<div class="p-3 bg-amber-100 text-amber-800 rounded-xl text-xs font-semibold">Vui lòng nhập Từ khóa tra cứu!</div>';
+                msgEl.classList.remove('hidden');
+                cardEl.classList.add('hidden');
+                return;
+            }
+
+            const found = candidates.find(c => c.id.toLowerCase() === kw || c.phone.toLowerCase() === kw || c.email.toLowerCase() === kw);
+
+            if (!found) {
+                msgEl.innerHTML = '<div class="p-3 bg-rose-100 text-rose-800 rounded-xl text-xs font-semibold">Không tìm thấy thông tin thí sinh phù hợp.</div>';
+                msgEl.classList.remove('hidden');
+                cardEl.classList.add('hidden');
+                return;
+            }
+
+            currentLookupCandidate = found;
+            msgEl.classList.add('hidden');
+            cardEl.classList.remove('hidden');
+
+            document.getElementById('lk-id').textContent = found.id;
+            document.getElementById('lk-fullname').textContent = found.fullname;
+            document.getElementById('lk-sbd').textContent = found.sbd || "Chưa cấp";
+            document.getElementById('lk-classroom').textContent = found.classroom;
+            document.getElementById('lk-subjects').textContent = found.subjects.join(" & ");
+
+            const roomsScoresContainer = document.getElementById('lk-rooms-scores-container');
+            roomsScoresContainer.innerHTML = "";
+
+            let totalScore = 0, countScore = 0;
+
+            found.subjects.forEach(sub => {
+                const rm = found.rooms ? found.rooms[sub] || "Chưa xếp" : "Chưa xếp";
+                const sc = (found.scores && found.scores[sub] !== null && found.scores[sub] !== undefined) ? found.scores[sub] : "Chưa có";
+
+                if (typeof sc === 'number') { totalScore += sc; countScore++; }
+
+                roomsScoresContainer.innerHTML += `
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <p class="font-bold text-amber-900">${sub}</p>
+                        <p class="text-xs text-slate-600 mt-1"><i class="fa-solid fa-door-open"></i> Phòng thi: <strong>${rm}</strong></p>
+                        <p class="text-xs text-slate-600 mt-0.5"><i class="fa-solid fa-star"></i> Điểm thi: <strong class="text-amber-800 font-bold">${sc}</strong></p>
+                    </div>
+                `;
+            });
+
+            const dtbEl = document.getElementById('lk-dtb');
+            const conclusionBox = document.getElementById('lk-conclusion-box');
+            const conclusionEl = document.getElementById('lk-conclusion');
+            const rankBox = document.getElementById('lk-rank-box');
+            const rankEl = document.getElementById('lk-rank');
+            const rankBadge = document.getElementById('lk-rank-badge');
+
+            if (countScore === found.subjects.length && countScore > 0) {
+                const dtb = (totalScore / countScore).toFixed(2);
+                dtbEl.textContent = dtb;
+                
+                conclusionBox.classList.remove('hidden');
+                if (found.status === "ĐỦ") {
+                    conclusionEl.textContent = "ĐỦ ĐIỀU KIỆN";
+                    conclusionEl.className = "font-bold text-emerald-700";
+                    rankBox.classList.remove('hidden');
+                    rankEl.textContent = found.rank || "CHÍNH THỨC";
+                    rankBadge.textContent = "XÉT TUYỂN: ĐỦ ĐIỀU KIỆN";
+                    rankBadge.classList.remove('hidden');
+                } else if (found.status === "KHÔNG ĐỦ") {
+                    conclusionEl.textContent = "KHÔNG ĐỦ ĐIỀU KIỆN";
+                    conclusionEl.className = "font-bold text-rose-600";
+                    rankBox.classList.add('hidden');
+                    rankBadge.classList.add('hidden');
+                } else {
+                    conclusionEl.textContent = "Đang chờ BCN xét duyệt";
+                    conclusionEl.className = "font-bold text-amber-800";
+                    rankBox.classList.add('hidden');
+                    rankBadge.classList.add('hidden');
+                }
+            } else {
+                dtbEl.textContent = "Đang cập nhật";
+                conclusionBox.classList.add('hidden');
+                rankBox.classList.add('hidden');
+                rankBadge.classList.add('hidden');
+            }
+
+            document.getElementById('phuctra-section').classList.remove('hidden');
+            const cbSubjects = document.getElementById('phuctra-checkbox-subjects');
+            cbSubjects.innerHTML = "";
+            found.subjects.forEach(sub => {
+                cbSubjects.innerHTML += `
+                    <label class="flex items-center gap-2 p-2 border rounded-xl bg-slate-50 cursor-pointer text-xs font-semibold">
+                        <input type="checkbox" value="${sub}" class="phuctra-sub-cb rounded text-amber-800">
+                        <span>${sub}</span>
+                    </label>
+                `;
+            });
+
+            renderLookupReappealHistory(found);
+        }
+
+        function togglePhucTraForm() {
+            document.getElementById('phuctra-form-box').classList.toggle('hidden');
+        }
+
+        function handleSubmitPhucTra(e) {
+            e.preventDefault();
+            if (!currentLookupCandidate) return;
+
+            const selectedSubs = Array.from(document.querySelectorAll('.phuctra-sub-cb:checked')).map(cb => cb.value);
+            const content = document.getElementById('phuctra-content-input').value.trim();
+
+            if (selectedSubs.length === 0) {
+                showToast("Vui lòng chọn ít nhất 01 môn cần phúc tra!", "error");
+                return;
+            }
+
+            if (!currentLookupCandidate.reappeals) currentLookupCandidate.reappeals = [];
+
+            const newReappeal = {
+                id: "PT-" + Date.now().toString().slice(-4),
+                date: new Date().toLocaleDateString("vi-VN"),
+                subjects: selectedSubs,
+                content: content,
+                status: "Chờ xử lý",
+                responseNote: ""
+            };
+
+            currentLookupCandidate.reappeals.push(newReappeal);
+            saveData();
+
+            showToast("Đã gửi đơn phúc tra! BCN sẽ rà soát phản hồi sớm nhất.");
+            document.getElementById('phuctra-content-input').value = "";
+            togglePhucTraForm();
+            searchCandidate();
+        }
+
+        function renderLookupReappealHistory(candidate) {
+            const container = document.getElementById('lookup-reappeal-history-container');
+            const listEl = document.getElementById('lookup-reappeal-history-list');
+
+            if (!candidate.reappeals || candidate.reappeals.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            listEl.innerHTML = "";
+
+            candidate.reappeals.forEach(r => {
+                let statusBg = "bg-amber-100 text-amber-800 border-amber-300";
+                if (r.status === "Đã cập nhật") statusBg = "bg-emerald-100 text-emerald-800 border-emerald-300";
+                if (r.status === "Từ chối") statusBg = "bg-rose-100 text-rose-800 border-rose-300";
+
+                listEl.innerHTML += `
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 text-xs space-y-1 shadow-sm">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-slate-700">Ngày gửi: ${r.date} - Môn: ${r.subjects.join(", ")}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusBg}">${r.status}</span>
+                        </div>
+                        <p class="text-slate-600"><strong>Nội dung:</strong> ${r.content}</p>
+                        ${r.responseNote ? `<p class="text-amber-900 bg-amber-50 p-2 rounded-lg border border-amber-200 mt-1"><strong>Phản hồi BCN:</strong> ${r.responseNote}</p>` : ''}
+                    </div>
+                `;
+            });
+        }
+
+        // TRA CỨU SỔ THÀNH VIÊN
+        function searchMemberBook() {
+            const kw = document.getElementById('member-lookup-keyword').value.trim().toLowerCase();
+            const msgEl = document.getElementById('member-lookup-result-msg');
+            const bookBox = document.getElementById('book-form-container');
+
+            if (!kw) {
+                msgEl.innerHTML = '<div class="p-3 bg-amber-100 text-amber-800 rounded-xl text-xs font-semibold">Vui lòng nhập Mã TV, SĐT hoặc Email!</div>';
+                msgEl.classList.remove('hidden');
+                bookBox.classList.add('hidden');
+                return;
+            }
+
+            const found = members.find(m => m.id.toLowerCase() === kw || m.phone.toLowerCase() === kw || m.email.toLowerCase() === kw);
+
+            if (!found) {
+                msgEl.innerHTML = '<div class="p-3 bg-rose-100 text-rose-800 rounded-xl text-xs font-semibold">Không tìm thấy Sổ thành viên phù hợp.</div>';
+                msgEl.classList.remove('hidden');
+                bookBox.classList.add('hidden');
+                return;
+            }
+
+            currentLookupMember = found;
+            msgEl.classList.add('hidden');
+            bookBox.classList.remove('hidden');
+
+            document.getElementById('bf-id').textContent = found.id;
+            document.getElementById('bf-fullname').textContent = found.fullname;
+            document.getElementById('bf-dob').textContent = found.dob;
+            document.getElementById('bf-gender').textContent = found.gender;
+            document.getElementById('bf-classroom').textContent = found.classroom;
+            document.getElementById('bf-schoolclub').textContent = found.schoolclub || "CLB Guitar Cổ Điển";
+            document.getElementById('bf-role').textContent = found.role;
+            document.getElementById('bf-joindate').textContent = found.joindate;
+            document.getElementById('bf-examdate').textContent = found.examdate;
+            document.getElementById('bf-instruments').textContent = found.instruments;
+            document.getElementById('sign-fullname').textContent = found.fullname;
+
+            if (found.photo) {
+                document.getElementById('bf-photo').src = found.photo;
+                document.getElementById('bf-photo').classList.remove('hidden');
+                document.getElementById('bf-photo-placeholder').classList.add('hidden');
+            } else {
+                document.getElementById('bf-photo').classList.add('hidden');
+                document.getElementById('bf-photo-placeholder').classList.remove('hidden');
+            }
+
+            document.getElementById('bf-act-fullname').textContent = found.fullname;
+            document.getElementById('bf-act-id').textContent = found.id;
+
+            const actContainer = document.getElementById('bf-activities-container');
+            actContainer.innerHTML = "";
+
+            if (found.activities && found.activities.length > 0) {
+                found.activities.forEach((act, idx) => {
+                    actContainer.innerHTML += `
+                        <div class="bg-amber-50/50 p-3 rounded-lg border border-amber-200 text-xs space-y-1">
+                            <div class="flex justify-between font-bold text-amber-900">
+                                <span>${idx + 1}. Ngày: ${act.date}</span>
+                                <span>Xác nhận: ${act.evaluator || 'Ban Chủ Nhiệm'}</span>
+                            </div>
+                            <p class="text-slate-700">${act.content}</p>
+                        </div>
+                    `;
+                });
+            } else {
+                actContainer.innerHTML = '<p class="text-xs text-slate-400 italic text-center py-4">Chưa có ghi nhận sinh hoạt.</p>';
+            }
+        }
+
+        function handleRegisterMemberBook(e) {
+            e.preventDefault();
+            const newId = "TV-2026-" + String(members.length + 1).padStart(3, '0');
+
+            const newMember = {
+                id: newId,
+                fullname: document.getElementById('reg-m-fullname').value.trim(),
+                gender: document.getElementById('reg-m-gender').value,
+                dob: document.getElementById('reg-m-dob').value,
+                classroom: document.getElementById('reg-m-classroom').value.trim(),
+                schoolclub: document.getElementById('reg-m-schoolclub').value.trim(),
+                examdate: document.getElementById('reg-m-examdate').value,
+                phone: document.getElementById('reg-m-phone').value.trim(),
+                email: document.getElementById('reg-m-email').value.trim(),
+                instruments: document.getElementById('reg-m-instruments').value.trim(),
+                joindate: document.getElementById('reg-m-joindate').value,
+                role: "Thành viên",
+                photo: registerMemberPhotoBase64,
+                activities: []
+            };
+
+            members.push(newMember);
+            saveData();
+
+            showToast(`Lập Sổ thành viên thành công! Mã TV: ${newId}`);
+            document.getElementById('registerMemberForm').reset();
+            registerMemberPhotoBase64 = "";
+
+            switchMemberSubTab('book');
+            document.getElementById('member-lookup-keyword').value = newId;
+            searchMemberBook();
+        }
+
+        // LOGIC SOẠN VĂN BẢN HÀNH CHÍNH CHUẨN NGHỊ ĐỊNH 30
+        function handleSaveNotice(e) {
+            e.preventDefault();
+
+            const editId = document.getElementById('editing-id').value;
+            const noticeData = {
+                id: editId || ("TB-" + Date.now()),
+                organParent: document.getElementById('organ-parent').value.trim(),
+                organName: document.getElementById('organ-name').value.trim(),
+                noticeNumber: document.getElementById('notice-number').value.trim(),
+                noticeDate: document.getElementById('notice-date').value.trim(),
+                noticeTitle: document.getElementById('notice-title').value.trim(),
+                noticeSummary: document.getElementById('notice-summary').value.trim(),
+                noticeContent: document.getElementById('notice-content').value.trim(),
+                noticeRecipients: document.getElementById('notice-recipients').value.trim(),
+                signerRole: document.getElementById('signer-role').value.trim(),
+                signerName: document.getElementById('signer-name').value.trim()
+            };
+
+            if (editId) {
+                const idx = announcements.findIndex(n => n.id === editId);
+                if (idx !== -1) announcements[idx] = noticeData;
+                showToast("Đã cập nhật thay đổi văn bản!");
+            } else {
+                announcements.unshift(noticeData);
+                showToast("Đã tạo và ban hành văn bản mới thành công!");
+            }
+
+            saveData();
+            renderPublicAnnouncements();
+
+            currentNotice = noticeData;
+            displayPaperView(noticeData);
+        }
+
+        function resetNoticeForm() {
+            document.getElementById('noticeForm').reset();
+            document.getElementById('editing-id').value = "";
+            document.getElementById('form-title-heading').innerText = "Soạn Thảo Thông Báo Chuẩn Word (NĐ 30)";
+        }
+
+        function fillSampleData() {
+            document.getElementById('organ-parent').value = "TRƯỜNG THPT HỒNG BÀNG";
+            document.getElementById('organ-name').value = "BAN CHỦ NHIỆM CLB GUITAR CỔ ĐIỂN";
+            document.getElementById('notice-number').value = "128/TB-CLB";
+            document.getElementById('notice-date').value = "Hải Phòng, ngày 12 tháng 08 năm 2026";
+            document.getElementById('notice-title').value = "THÔNG BÁO VỀ VIỆC TỔ CHỨC KỲ THI TUYỂN THÀNH VIÊN MỚI NĂM HỌC 2026";
+            document.getElementById('notice-summary').value = "V/v Thời gian, địa điểm và quy định dự thi sinh hoạt CLB Guitar";
+            document.getElementById('notice-content').value = "Thực hiện Kế hoạch hoạt động năm học 2026 của Ban Chủ Nhiệm CLB Guitar Cổ Điển;\n\nBan Chủ Nhiệm thông báo lịch tổ chức thi tuyển thành viên mới cụ thể như sau:\n\n1. Thời gian & Địa điểm:\n- Thời gian: 08h00 ngày 25/08/2026.\n- Địa điểm: Phòng Nghệ thuật (Tầng 3) - Trường THPT Hồng Bàng.\n\n2. Môn thi đăng ký:\nThí sinh tham gia thi bắt buộc môn Lý thuyết âm nhạc và chọn 1 môn năng khiếu sở trường (Guitar cổ điển, Guitar đệm hát hoặc Thanh nhạc).";
+            document.getElementById('notice-recipients').value = "- BGH Nhà trường (để b/c);\n- Các thí sinh đăng ký dự thi;\n- Lưu: VT, BCN.";
+            document.getElementById('signer-role').value = "TM. BAN CHỦ NHIỆM\nCHỦ NHIỆM";
+            document.getElementById('signer-name').value = "NGUYỄN VĂN A";
+            showToast("Đã điền dữ liệu mẫu!");
+        }
+
+        function displayPaperView(notice) {
+            document.getElementById('pv-organ-parent').innerText = notice.organParent || '';
+            document.getElementById('pv-organ-name').innerText = notice.organName || '';
+            document.getElementById('pv-notice-number').innerText = notice.noticeNumber ? `Số: ${notice.noticeNumber}` : '';
+            document.getElementById('pv-notice-date').innerText = notice.noticeDate || '';
+            document.getElementById('pv-notice-title').innerText = notice.noticeTitle || 'THÔNG BÁO';
+            document.getElementById('pv-notice-summary').innerText = notice.noticeSummary || '';
+
+            const contentContainer = document.getElementById('pv-notice-content');
+            contentContainer.innerHTML = '';
+            const paragraphs = notice.noticeContent.split('\n');
+            paragraphs.forEach(p => {
+                if (p.trim() !== '') {
+                    const pEl = document.createElement('p');
+                    pEl.className = 'indent-8 text-justify';
+                    pEl.innerText = p;
+                    contentContainer.appendChild(pEl);
+                }
+            });
+
+            const recipientsContainer = document.getElementById('pv-notice-recipients');
+            recipientsContainer.innerHTML = '';
+            const recipients = notice.noticeRecipients.split('\n');
+            recipients.forEach(r => {
+                if (r.trim() !== '') {
+                    const rEl = document.createElement('p');
+                    rEl.innerText = r;
+                    recipientsContainer.appendChild(rEl);
+                }
+            });
+
+            document.getElementById('pv-signer-role').innerText = notice.signerRole || '';
+            document.getElementById('pv-signer-name').innerText = notice.signerName || '';
+            
+            document.getElementById('tab-notice-editor').classList.add('hidden');
+            document.getElementById('view-paper-container').classList.remove('hidden');
+        }
+
+        function renderPublicAnnouncements() {
+            const listEl = document.getElementById('public-announcement-list');
+            if (!listEl) return;
+
+            if (announcements.length === 0) {
+                listEl.innerHTML = '<div class="text-center text-slate-400 text-xs py-8">Chưa có thông báo nào được phát hành.</div>';
+                return;
+            }
+
+            listEl.innerHTML = "";
+            announcements.forEach((item, index) => {
+                listEl.innerHTML += `
+                    <div class="border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:border-amber-400 transition">
+                        <button onclick="toggleAnnouncementContent(${index})" class="w-full text-left bg-slate-50 hover:bg-amber-50/50 p-4 font-bold text-slate-900 text-xs md:text-sm flex justify-between items-center gap-3 transition">
+                            <span class="flex items-center gap-2">
+                                <i class="fa-solid fa-bullhorn text-amber-800 text-xs"></i> ${item.noticeTitle || item.title}
+                            </span>
+                            <div class="flex items-center gap-3 shrink-0">
+                                <span class="text-[10px] font-semibold text-slate-500 bg-white px-2 py-0.5 rounded-md border border-slate-200">${item.noticeNumber || item.noticeDate || item.date || 'Thông báo'}</span>
+                                <i id="ann-icon-${index}" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform"></i>
+                            </div>
+                        </button>
+                        <div id="ann-body-${index}" class="hidden p-5 bg-white border-t border-slate-100 text-xs md:text-sm text-slate-700 leading-relaxed whitespace-pre-line space-y-3">
+                            <p class="font-semibold text-amber-900">${item.noticeSummary || ''}</p>
+                            <div>${item.noticeContent || item.content}</div>
+                            <div class="pt-2 border-t border-slate-100 flex justify-between items-center text-xs text-slate-500">
+                                <span>${item.organName || 'Ban Chủ Nhiệm'}</span>
+                                <button onclick='viewNoticeDetail("${item.id}")' class="text-amber-800 font-bold hover:underline"><i class="fa-solid fa-eye"></i> Xem dạng A4 / Xuất Word</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleAnnouncementContent(index) {
+            const bodyEl = document.getElementById(`ann-body-${index}`);
+            const iconEl = document.getElementById(`ann-icon-${index}`);
+            if (bodyEl) bodyEl.classList.toggle('hidden');
+            if (iconEl) iconEl.classList.toggle('rotate-180');
+        }
+
+        function viewNoticeDetail(id) {
+            const found = announcements.find(n => n.id === id);
+            if (found) {
+                currentNotice = found;
+                displayPaperView(found);
+            }
+        }
+
+        function exportToWordFile() {
+            if (!currentNotice) return;
+
+            const headerHTML = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+            <head><meta charset='utf-8'><title>Export Word</title>
+            <style>
+                @page WordSection1 { size: 21cm 29.7cm; margin: 2.0cm 1.5cm 2.0cm 2.0cm; }
+                div.WordSection1 { page: WordSection1; }
+                body { font-family: 'Times New Roman', serif; font-size: 13pt; line-height: 1.3; }
+                p { margin-bottom: 6pt; }
+            </style>
+            </head><body><div class="WordSection1">`;
+            
+            const contentHTML = document.getElementById('print-paper-area').innerHTML;
+            const footerHTML = "</div></body></html>";
+            
+            const sourceHTML = headerHTML + contentHTML + footerHTML;
+            const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(sourceHTML);
+            
+            const fileDownload = document.createElement("a");
+            document.body.appendChild(fileDownload);
+            fileDownload.href = source;
+            fileDownload.download = `Thong_Bao_${(currentNotice.noticeNumber || 'van_ban').replace(/\//g, '_')}.doc`;
+            fileDownload.click();
+            document.body.removeChild(fileDownload);
+            showToast("Đã tải xuống file MS Word thành công!");
+        }
+
+        function triggerPrintNotice() {
+            document.body.classList.add("print-notice-mode");
+            window.print();
+            setTimeout(() => document.body.classList.remove("print-notice-mode"), 1000);
+        }
+
+        // QUẢN TRỊ ADMIN (ADMIN DASHBOARD)
+        function openAdminModal() {
+            document.getElementById('admin-modal').classList.remove('hidden');
+            document.getElementById('admin-modal').classList.add('flex');
+        }
+
+        function closeAdminModal() {
+            document.getElementById('admin-modal').classList.add('hidden');
+            document.getElementById('admin-modal').classList.remove('flex');
+        }
+
+        function verifyPassword() {
+            const pw = document.getElementById('admin-password').value;
+            if (pw === ADMIN_PASS) {
+                document.getElementById('login-error').classList.add('hidden');
+                document.getElementById('admin-login-view').classList.add('hidden');
+                document.getElementById('admin-dashboard-view').classList.remove('hidden');
+                document.getElementById('admin-dashboard-view').classList.add('flex');
+                switchAdminTab('candidates');
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function switchAdminTab(tabName) {
+            ['candidates', 'reappeals', 'members', 'announcements'].forEach(t => {
+                const sec = document.getElementById(`admin-section-${t}`);
+                const btn = document.getElementById(`admin-tab-btn-${t}`);
+                if (sec) sec.classList.add('hidden');
+                if (btn) btn.className = "px-4 py-2 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5";
+            });
+
+            const targetSec = document.getElementById(`admin-section-${tabName}`);
+            const targetBtn = document.getElementById(`admin-tab-btn-${tabName}`);
+
+            if (targetSec) targetSec.classList.remove('hidden');
+            if (targetBtn) targetBtn.className = "px-4 py-2 rounded-lg bg-amber-800 text-white text-xs font-bold transition flex items-center gap-1.5";
+
+            if (tabName === 'candidates') renderAdminCandidates();
+            if (tabName === 'reappeals') renderAdminReappeals();
+            if (tabName === 'members') renderAdminMembers();
+            if (tabName === 'announcements') renderAdminAnnouncements();
+        }
+
+        function renderAdminCandidates() {
+            const tbody = document.getElementById('admin-table-body');
+            tbody.innerHTML = "";
+
+            document.getElementById('stat-total').textContent = candidates.length;
+            let ltanCount = 0, gcdCount = 0, otherCount = 0;
+
+            candidates.forEach(c => {
+                if (c.subjects.includes("Lý thuyết âm nhạc")) ltanCount++;
+                if (c.subjects.includes("Guitar cổ điển")) gcdCount++;
+                if (c.subjects.includes("Guitar đệm hát") || c.subjects.includes("Thanh nhạc")) otherCount++;
+            });
+
+            document.getElementById('stat-ltan').textContent = ltanCount;
+            document.getElementById('stat-gcd').textContent = gcdCount;
+            document.getElementById('stat-other').textContent = otherCount;
+
+            candidates.forEach(c => {
+                let totalScore = 0, countScore = 0;
+                c.subjects.forEach(sub => {
+                    if (c.scores && typeof c.scores[sub] === 'number') {
+                        totalScore += c.scores[sub];
+                        countScore++;
+                    }
+                });
+
+                const dtb = (countScore === c.subjects.length && countScore > 0) ? (totalScore / countScore).toFixed(2) : "N/A";
+                
+                let reappealBadge = '<span class="text-slate-400">Không có</span>';
+                if (c.reappeals && c.reappeals.length > 0) {
+                    const hasPending = c.reappeals.some(r => r.status === "Chờ xử lý");
+                    reappealBadge = hasPending ? '<span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded font-bold">Có đơn mới</span>' : '<span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded">Đã phản hồi</span>';
+                }
+
+                let statusBadge = '<span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-semibold">Chưa xét</span>';
+                if (c.status === "ĐỦ") statusBadge = `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold">ĐỦ (${c.rank})</span>`;
+                if (c.status === "KHÔNG ĐỦ") statusBadge = '<span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded font-bold">KHÔNG ĐỦ</span>';
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-mono font-bold text-amber-900">${c.id}</td>
+                        <td class="p-3 font-semibold text-slate-800">${c.fullname}</td>
+                        <td class="p-3 font-mono text-blue-900 font-bold">${c.sbd || 'Chưa cấp'}</td>
+                        <td class="p-3">${c.classroom}</td>
+                        <td class="p-3">${c.subjects.join(", ")}</td>
+                        <td class="p-3 font-bold">${dtb}</td>
+                        <td class="p-3">${reappealBadge}</td>
+                        <td class="p-3">${statusBadge}</td>
+                        <td class="p-3 text-center">
+                            <div class="flex justify-center gap-1.5">
+                                <button onclick="openEditModal('${c.id}')" class="px-2.5 py-1 bg-amber-800 text-white rounded hover:bg-amber-900 transition"><i class="fa-solid fa-pen-to-square"></i></button>
+                                <button onclick="deleteCandidate('${c.id}')" class="px-2.5 py-1 bg-rose-600 text-white rounded hover:bg-rose-700 transition"><i class="fa-solid fa-trash-can"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function filterAdminTable() {
+            const kw = document.getElementById('admin-search-input').value.toLowerCase();
+            document.querySelectorAll('#admin-table-body tr').forEach(r => {
+                r.style.display = r.textContent.toLowerCase().includes(kw) ? '' : 'none';
+            });
+        }
+
+        function renderAdminReappeals() {
+            const tbody = document.getElementById('admin-reappeals-table-body');
+            tbody.innerHTML = "";
+
+            let count = 0;
+            candidates.forEach(c => {
+                if (c.reappeals && c.reappeals.length > 0) {
+                    c.reappeals.forEach(r => {
+                        count++;
+                        let stt = `<span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold">${r.status}</span>`;
+                        if (r.status === "Đã cập nhật") stt = `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold">${r.status}</span>`;
+                        if (r.status === "Từ chối") stt = `<span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded font-bold">${r.status}</span>`;
+
+                        tbody.innerHTML += `
+                            <tr class="hover:bg-amber-50/50">
+                                <td class="p-3 font-mono font-bold text-amber-900">${c.id}</td>
+                                <td class="p-3 font-semibold text-slate-800">${c.fullname}</td>
+                                <td class="p-3">
+                                    <p class="font-bold text-slate-700">Môn: ${r.subjects.join(", ")}</p>
+                                    <p class="text-slate-600">${r.content}</p>
+                                </td>
+                                <td class="p-3">${stt}</td>
+                                <td class="p-3 text-center">
+                                    <button onclick="openReappealRespondModal('${c.id}', '${r.id}')" class="px-3 py-1.5 bg-amber-800 text-white font-bold rounded-lg hover:bg-amber-900 shadow">
+                                        <i class="fa-solid fa-reply"></i> Xử Lý
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+            });
+
+            if (count === 0) tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">Chưa có đơn phúc tra nào.</td></tr>';
+        }
+
+        let selectedReappealCandidateId = null, selectedReappealId = null;
+
+        function openReappealRespondModal(candidateId, reappealId) {
+            const c = candidates.find(item => item.id === candidateId);
+            if (!c) return;
+            const r = c.reappeals.find(item => item.id === reappealId);
+            if (!r) return;
+
+            selectedReappealCandidateId = candidateId;
+            selectedReappealId = reappealId;
+
+            document.getElementById('resp-candidate-id').value = candidateId;
+            document.getElementById('resp-candidate-name').textContent = c.fullname;
+            document.getElementById('resp-candidate-id-text').textContent = c.id;
+            document.getElementById('resp-candidate-content').textContent = `Môn: ${r.subjects.join(", ")} - Nội dung: ${r.content}`;
+            document.getElementById('resp-note-input').value = r.responseNote || "";
+
+            const scoreContainer = document.getElementById('resp-scores-table-container');
+            scoreContainer.innerHTML = "";
+
+            c.subjects.forEach(sub => {
+                const currentSc = (c.scores && c.scores[sub] !== null && c.scores[sub] !== undefined) ? c.scores[sub] : "";
+                scoreContainer.innerHTML += `
+                    <div class="flex items-center justify-between gap-2 p-2 bg-slate-50 rounded border">
+                        <span class="font-bold text-slate-700">${sub}:</span>
+                        <input type="number" step="0.1" max="10" min="0" value="${currentSc}" data-subject="${sub}" class="resp-score-input w-24 px-2 py-1 border rounded text-right font-bold text-amber-900">
+                    </div>
+                `;
+            });
+
+            document.getElementById('reappeal-respond-modal').classList.remove('hidden');
+            document.getElementById('reappeal-respond-modal').classList.add('flex');
+        }
+
+        function closeReappealRespondModal() {
+            document.getElementById('reappeal-respond-modal').classList.add('hidden');
+            document.getElementById('reappeal-respond-modal').classList.remove('flex');
+        }
+
+        function acceptReappeal() {
+            const c = candidates.find(item => item.id === selectedReappealCandidateId);
+            if (!c) return;
+            const r = c.reappeals.find(item => item.id === selectedReappealId);
+            if (!r) return;
+
+            if (!c.scores) c.scores = {};
+            document.querySelectorAll('.resp-score-input').forEach(inp => {
+                const sub = inp.getAttribute('data-subject');
+                const val = parseFloat(inp.value);
+                c.scores[sub] = isNaN(val) ? null : val;
+            });
+
+            r.status = "Đã cập nhật";
+            r.responseNote = document.getElementById('resp-note-input').value.trim() || "Ban khảo thí đã rà soát bài thi và cập nhật lại điểm số chính xác.";
+
+            saveData();
+            showToast("Đã cập nhật điểm số mới!");
+            closeReappealRespondModal();
+            renderAdminReappeals();
+            renderAdminCandidates();
+        }
+
+        function rejectReappeal() {
+            const c = candidates.find(item => item.id === selectedReappealCandidateId);
+            if (!c) return;
+            const r = c.reappeals.find(item => item.id === selectedReappealId);
+            if (!r) return;
+
+            r.status = "Từ chối";
+            r.responseNote = document.getElementById('resp-note-input').value.trim() || "Ban khảo thí đã chấm thẩm định lại, điểm số ban đầu hoàn toàn chính xác.";
+
+            saveData();
+            showToast("Đã giữ nguyên điểm số ban đầu.");
+            closeReappealRespondModal();
+            renderAdminReappeals();
+            renderAdminCandidates();
+        }
+
+        function renderAdminMembers() {
+            const tbody = document.getElementById('admin-member-table-body');
+            tbody.innerHTML = "";
+
+            document.getElementById('stat-m-total').textContent = members.length;
+            let bcnCount = 0, regCount = 0;
+
+            members.forEach(m => {
+                if (m.role === "Chủ nhiệm" || m.role === "Phó chủ nhiệm") bcnCount++;
+                else regCount++;
+            });
+
+            document.getElementById('stat-m-bcn').textContent = bcnCount;
+            document.getElementById('stat-m-reg').textContent = regCount;
+
+            members.forEach(m => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-mono font-bold text-amber-900">${m.id}</td>
+                        <td class="p-3 font-semibold text-slate-800">${m.fullname}</td>
+                        <td class="p-3">${m.classroom}</td>
+                        <td class="p-3 font-bold text-amber-900">${m.role}</td>
+                        <td class="p-3">${m.instruments}</td>
+                        <td class="p-3 font-mono">${m.phone}</td>
+                        <td class="p-3 text-center">
+                            <div class="flex justify-center gap-1.5">
+                                <button onclick="openMemberModal('${m.id}')" class="px-2.5 py-1 bg-amber-800 text-white rounded hover:bg-amber-900 transition"><i class="fa-solid fa-pen-to-square"></i></button>
+                                <button onclick="deleteMember('${m.id}')" class="px-2.5 py-1 bg-rose-600 text-white rounded hover:bg-rose-700 transition"><i class="fa-solid fa-trash-can"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function filterAdminMemberTable() {
+            const kw = document.getElementById('admin-member-search').value.toLowerCase();
+            const role = document.getElementById('admin-member-role').value;
+
+            document.querySelectorAll('#admin-member-table-body tr').forEach(r => {
+                const matchKw = r.textContent.toLowerCase().includes(kw);
+                const matchRole = !role || r.children[3].textContent.trim() === role;
+                r.style.display = (matchKw && matchRole) ? '' : 'none';
+            });
+        }
+
+        function renderAdminAnnouncements() {
+            const tbody = document.getElementById('admin-announcement-table-body');
+            tbody.innerHTML = "";
+
+            announcements.forEach((a, index) => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-mono font-bold text-amber-900">${a.noticeNumber || a.id || '-'}</td>
+                        <td class="p-3 font-semibold text-slate-800 max-w-xs truncate">${a.noticeTitle || a.title}</td>
+                        <td class="p-3">${a.organName || 'Ban Chủ Nhiệm'}</td>
+                        <td class="p-3">${a.signerName || 'BCN'}</td>
+                        <td class="p-3 text-center space-x-2">
+                            <button onclick="viewNoticeDetail('${a.id}'); closeAdminModal();" class="text-amber-800 font-bold hover:underline"><i class="fa-solid fa-eye"></i> Xem</button>
+                            <button onclick="deleteAnnouncement('${a.id}')" class="text-rose-600 font-bold hover:underline"><i class="fa-solid fa-trash"></i> Xóa</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function deleteAnnouncement(id) {
+            if (confirm("Bạn có chắc chắn muốn xóa văn bản thông báo này?")) {
+                announcements = announcements.filter(a => a.id !== id);
+                saveData();
+                renderAdminAnnouncements();
+                renderPublicAnnouncements();
+                showToast("Đã xóa văn bản thông báo!");
+            }
+        }
+
+        // EDIT MODAL CANDIDATE
+        function openEditModal(id) {
+            const c = candidates.find(item => item.id === id);
+            if (!c) return;
+
+            document.getElementById('edit-id').value = c.id;
+            document.getElementById('edit-id-display').value = c.id;
+            document.getElementById('edit-fullname').value = c.fullname;
+            document.getElementById('edit-dob').value = c.dob;
+            document.getElementById('edit-gender').value = c.gender;
+            document.getElementById('edit-classroom').value = c.classroom;
+            document.getElementById('edit-phone').value = c.phone;
+            document.getElementById('edit-email').value = c.email;
+            document.getElementById('edit-sbd').value = c.sbd || "";
+            document.getElementById('edit-status').value = c.status || "Chưa xét";
+            document.getElementById('edit-rank').value = c.rank || "CHÍNH THỨC";
+
+            const optionalSub = c.subjects.find(s => s !== "Lý thuyết âm nhạc") || "Guitar cổ điển";
+            const rad = document.querySelector(`input[name="edit-optional-sub"][value="${optionalSub}"]`);
+            if (rad) rad.checked = true;
+
+            const roomsBox = document.getElementById('edit-rooms-inputs-container');
+            const scoresBox = document.getElementById('edit-scores-inputs-container');
+
+            roomsBox.innerHTML = "";
+            scoresBox.innerHTML = "";
+
+            c.subjects.forEach(sub => {
+                const currentRm = c.rooms ? c.rooms[sub] || "" : "";
+                const currentSc = (c.scores && c.scores[sub] !== null && c.scores[sub] !== undefined) ? c.scores[sub] : "";
+
+                roomsBox.innerHTML += `
+                    <div>
+                        <label class="block font-semibold mb-1">Phòng thi - ${sub}:</label>
+                        <input type="text" data-room-sub="${sub}" value="${currentRm}" placeholder="VD: Phòng A101" class="edit-room-input w-full px-3 py-1.5 border rounded">
+                    </div>
+                `;
+
+                scoresBox.innerHTML += `
+                    <div>
+                        <label class="block font-semibold mb-1">Điểm môn - ${sub}:</label>
+                        <input type="number" step="0.1" min="0" max="10" data-score-sub="${sub}" value="${currentSc}" placeholder="Nhập điểm (0-10)..." class="edit-score-input w-full px-3 py-1.5 border rounded font-bold text-amber-900">
+                    </div>
+                `;
+            });
+
+            toggleRankVisibility();
+            document.getElementById('edit-modal').classList.remove('hidden');
+            document.getElementById('edit-modal').classList.add('flex');
+        }
+
+        function toggleRankVisibility() {
+            const st = document.getElementById('edit-status').value;
+            document.getElementById('edit-rank-box').style.display = (st === "ĐỦ") ? 'block' : 'none';
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+            document.getElementById('edit-modal').classList.remove('flex');
+        }
+
+        function handleSaveEdit(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const c = candidates.find(item => item.id === id);
+            if (!c) return;
+
+            c.fullname = document.getElementById('edit-fullname').value.trim();
+            c.dob = document.getElementById('edit-dob').value;
+            c.gender = document.getElementById('edit-gender').value;
+            c.classroom = document.getElementById('edit-classroom').value.trim();
+            c.phone = document.getElementById('edit-phone').value.trim();
+            c.email = document.getElementById('edit-email').value.trim();
+            c.sbd = document.getElementById('edit-sbd').value.trim();
+            c.status = document.getElementById('edit-status').value;
+            c.rank = document.getElementById('edit-rank').value;
+
+            const optSub = document.querySelector('input[name="edit-optional-sub"]:checked').value;
+            c.subjects = ["Lý thuyết âm nhạc", optSub];
+
+            if (!c.rooms) c.rooms = {};
+            if (!c.scores) c.scores = {};
+
+            document.querySelectorAll('.edit-room-input').forEach(inp => {
+                c.rooms[inp.getAttribute('data-room-sub')] = inp.value.trim();
+            });
+
+            document.querySelectorAll('.edit-score-input').forEach(inp => {
+                const val = parseFloat(inp.value);
+                c.scores[inp.getAttribute('data-score-sub')] = isNaN(val) ? null : val;
+            });
+
+            saveData();
+            showToast("Đã lưu cập nhật phiếu thí sinh!");
+            closeEditModal();
+            renderAdminCandidates();
+        }
+
+        function openAddCandidateModal() {
+            const newId = "TS2026-" + String(candidates.length + 1).padStart(3, '0');
+            const newC = {
+                id: newId,
+                fullname: "Thí Sinh Mới",
+                dob: "2008-01-01",
+                gender: "Nam",
+                school: "THPT Hồng Bàng",
+                classroom: "10A1",
+                phone: "",
+                email: "",
+                subjects: ["Lý thuyết âm nhạc", "Guitar cổ điển"],
+                sbd: "",
+                rooms: {},
+                scores: {},
+                status: "Chưa xét",
+                rank: "CHÍNH THỨC"
+            };
+            candidates.push(newC);
+            saveData();
+            openEditModal(newId);
+        }
+
+        function deleteCandidate(id) {
+            if (confirm(`Bạn có chắc chắn muốn xóa thí sinh mã ${id}?`)) {
+                candidates = candidates.filter(c => c.id !== id);
+                saveData();
+                renderAdminCandidates();
+                showToast("Đã xóa thí sinh!");
+            }
+        }
+
+        function deleteAllCandidates() {
+            if (confirm("CẢNH BÁO: Xóa toàn bộ dữ liệu thí sinh?")) {
+                candidates = [];
+                saveData();
+                renderAdminCandidates();
+                showToast("Đã xóa toàn bộ thí sinh!", "error");
+            }
+        }
+
+        // MEMBER EDIT MODAL
+        let memberActivitiesBuffer = [];
+
+        function openMemberModal(id) {
+            const m = members.find(item => item.id === id);
+            if (!m) return;
+
+            document.getElementById('edit-member-id').value = m.id;
+            document.getElementById('m-fullname').value = m.fullname;
+            document.getElementById('m-dob').value = m.dob;
+            document.getElementById('m-gender').value = m.gender;
+            document.getElementById('m-classroom').value = m.classroom;
+            document.getElementById('m-role').value = m.role;
+            document.getElementById('m-phone').value = m.phone || "";
+            document.getElementById('m-email').value = m.email || "";
+            document.getElementById('m-schoolclub').value = m.schoolclub || "CLB Guitar Cổ Điển";
+            document.getElementById('m-examdate').value = m.examdate || "";
+            document.getElementById('m-instruments').value = m.instruments || "";
+            document.getElementById('m-joindate').value = m.joindate || "";
+
+            memberActivitiesBuffer = JSON.parse(JSON.stringify(m.activities || []));
+            renderMemberActivitiesEditList();
+
+            document.getElementById('member-modal').classList.remove('hidden');
+            document.getElementById('member-modal').classList.add('flex');
+        }
+
+        function renderMemberActivitiesEditList() {
+            const container = document.getElementById('m-activities-edit-list');
+            container.innerHTML = "";
+
+            memberActivitiesBuffer.forEach((act, idx) => {
+                container.innerHTML += `
+                    <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-xs space-y-2">
+                        <div class="flex justify-between items-center gap-2">
+                            <input type="date" value="${act.date}" onchange="memberActivitiesBuffer[${idx}].date=this.value" class="px-2 py-1 border rounded text-xs">
+                            <input type="text" value="${act.evaluator || 'Ban Chủ Nhiệm'}" onchange="memberActivitiesBuffer[${idx}].evaluator=this.value" placeholder="Đơn vị xác nhận..." class="px-2 py-1 border rounded text-xs flex-1">
+                            <button type="button" onclick="removeActivityInput(${idx})" class="text-rose-600 hover:text-rose-800 font-bold text-sm px-1">&times;</button>
+                        </div>
+                        <input type="text" value="${act.content}" onchange="memberActivitiesBuffer[${idx}].content=this.value" placeholder="Nội dung hoạt động/thành tích..." class="w-full px-2 py-1 border rounded text-xs">
+                    </div>
+                `;
+            });
+        }
+
+        function addActivityInput() {
+            const today = new Date().toISOString().split("T")[0];
+            memberActivitiesBuffer.push({ date: today, content: "Tham gia sinh hoạt định kỳ CLB", evaluator: "Ban Chủ Nhiệm" });
+            renderMemberActivitiesEditList();
+        }
+
+        function removeActivityInput(idx) {
+            memberActivitiesBuffer.splice(idx, 1);
+            renderMemberActivitiesEditList();
+        }
+
+        function closeMemberModal() {
+            document.getElementById('member-modal').classList.add('hidden');
+            document.getElementById('member-modal').classList.remove('flex');
+        }
+
+        function handleSaveMember(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-member-id').value;
+            const m = members.find(item => item.id === id);
+            if (!m) return;
+
+            m.fullname = document.getElementById('m-fullname').value.trim();
+            m.dob = document.getElementById('m-dob').value;
+            m.gender = document.getElementById('m-gender').value;
+            m.classroom = document.getElementById('m-classroom').value.trim();
+            m.role = document.getElementById('m-role').value;
+            m.phone = document.getElementById('m-phone').value.trim();
+            m.email = document.getElementById('m-email').value.trim();
+            m.schoolclub = document.getElementById('m-schoolclub').value.trim();
+            m.examdate = document.getElementById('m-examdate').value;
+            m.instruments = document.getElementById('m-instruments').value.trim();
+            m.joindate = document.getElementById('m-joindate').value;
+            m.activities = memberActivitiesBuffer;
+
+            saveData();
+            showToast("Đã cập nhật Sổ thành viên!");
+            closeMemberModal();
+            renderAdminMembers();
+        }
+
+        function openMemberAddModal() {
+            const newId = "TV-2026-" + String(members.length + 1).padStart(3, '0');
+            const newM = {
+                id: newId,
+                fullname: "Thành Viên Mới",
+                gender: "Nam",
+                dob: "2008-01-01",
+                classroom: "10A1",
+                schoolclub: "CLB Guitar Cổ Điển",
+                examdate: "2026-03-01",
+                phone: "",
+                email: "",
+                instruments: "Guitar",
+                joindate: "2026-03-01",
+                role: "Thành viên",
+                activities: []
+            };
+            members.push(newM);
+            saveData();
+            openMemberModal(newId);
+        }
+
+        function deleteMember(id) {
+            if (confirm(`Bạn có chắc muốn xóa Sổ thành viên ${id}?`)) {
+                members = members.filter(m => m.id !== id);
+                saveData();
+                renderAdminMembers();
+                showToast("Đã xóa sổ thành viên!");
+            }
+        }
+
+        // XUẤT EXCEL (SHEETJS)
+        function exportCandidatesExcel() {
+            const data = candidates.map(c => ({
+                "Mã Phiếu": c.id,
+                "Họ và Tên": c.fullname,
+                "Ngày Sinh": c.dob,
+                "Giới Tính": c.gender,
+                "Lớp": c.classroom,
+                "Số Điện Thoại": c.phone,
+                "Email": c.email,
+                "SBD": c.sbd || "",
+                "Môn Thi": c.subjects.join(", "),
+                "Trạng Thái": c.status,
+                "Xếp Loại": c.rank
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Thí Sinh 2026");
+            XLSX.writeFile(wb, "Danh_Sach_Thi_Sinh_CLB_Guitar_2026.xlsx");
+            showToast("Đã xuất file Excel thí sinh!");
+        }
+
+        function exportMembersExcel() {
+            const data = members.map(m => ({
+                "Mã TV": m.id,
+                "Họ và Tên": m.fullname,
+                "Giới Tính": m.gender,
+                "Ngày Sinh": m.dob,
+                "Lớp": m.classroom,
+                "Chức Vụ": m.role,
+                "Nhạc Cụ": m.instruments,
+                "SĐT": m.phone,
+                "Email": m.email,
+                "Ngày Vào CLB": m.joindate
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Sổ Thành Viên");
+            XLSX.writeFile(wb, "Danh_Sach_So_Thanh_Vien_CLB.xlsx");
+            showToast("Đã xuất file Excel sổ thành viên!");
+        }
+
+        // IN ẤN
+        function triggerPrintMemberBook() {
+            document.body.classList.add("print-member-mode");
+            window.print();
+            setTimeout(() => document.body.classList.remove("print-member-mode"), 1000);
+        }
+
+        function viewLookupCandidatePrint() {
+            if (!currentLookupCandidate) return;
+
+            const c = currentLookupCandidate;
+            document.getElementById('p-card-id').textContent = c.id;
+            document.getElementById('p-fullname').textContent = c.fullname;
+            document.getElementById('p-dob').textContent = c.dob;
+            document.getElementById('p-gender').textContent = c.gender;
+            document.getElementById('p-school').textContent = c.school;
+            document.getElementById('p-classroom').textContent = c.classroom;
+            document.getElementById('p-phone').textContent = c.phone;
+            document.getElementById('p-email').textContent = c.email;
+            document.getElementById('p-sbd').textContent = c.sbd || "Chưa cấp";
+
+            if (c.photo) {
+                document.getElementById('p-photo').src = c.photo;
+                document.getElementById('p-photo').classList.remove('hidden');
+                document.getElementById('p-photo-txt').classList.add('hidden');
+            } else {
+                document.getElementById('p-photo').classList.add('hidden');
+                document.getElementById('p-photo-txt').classList.remove('hidden');
+            }
+
+            const pSubs = document.getElementById('p-subjects-list');
+            pSubs.innerHTML = "";
+            c.subjects.forEach(sub => pSubs.innerHTML += `<div>• ${sub}</div>`);
+
+            const pRooms = document.getElementById('p-rooms-print-container');
+            pRooms.innerHTML = "";
+            c.subjects.forEach(sub => {
+                const rm = c.rooms ? c.rooms[sub] || "Chưa xếp" : "Chưa xếp";
+                pRooms.innerHTML += `<p>• Môn ${sub}: <strong>${rm}</strong></p>`;
+            });
+
+            const pScores = document.getElementById('p-scores-print-container');
+            pScores.innerHTML = "";
+            let total = 0, count = 0;
+            c.subjects.forEach(sub => {
+                const sc = (c.scores && typeof c.scores[sub] === 'number') ? c.scores[sub] : "Chưa có";
+                if (typeof sc === 'number') { total += sc; count++; }
+                pScores.innerHTML += `<div><strong>${sub}</strong><br><span class="text-base font-bold">${sc}</span></div>`;
+            });
+
+            const dtb = (count === c.subjects.length && count > 0) ? (total / count).toFixed(2) : "Đang cập nhật";
+            document.getElementById('p-dtb').textContent = dtb;
+            document.getElementById('p-conclusion').textContent = c.status === "ĐỦ" ? "ĐỦ ĐIỀU KIỆN" : (c.status === "KHÔNG ĐỦ" ? "KHÔNG ĐỦ ĐIỀU KIỆN" : "Chưa xét");
+            document.getElementById('p-rank').textContent = c.status === "ĐỦ" ? (c.rank || "CHÍNH THỨC") : "N/A";
+
+            const pPhucTraHistory = document.getElementById('p-phuctra-history-print');
+            pPhucTraHistory.innerHTML = "";
+            if (c.reappeals && c.reappeals.length > 0) {
+                c.reappeals.forEach(r => {
+                    pPhucTraHistory.innerHTML += `<p>- [${r.date}] Môn: ${r.subjects.join(", ")} | Nội dung: "${r.content}" -> Trạng thái: <strong>${r.status}</strong> (${r.responseNote || 'Chưa có ghi chú'})</p>`;
+                });
+            } else {
+                pPhucTraHistory.innerHTML = '<p class="text-slate-400">Không có yêu cầu phúc tra.</p>';
+            }
+
+            document.getElementById('print-area').classList.remove('hidden');
+            window.scrollTo({ top: document.getElementById('print-area').offsetTop, behavior: 'smooth' });
+        }
+
+        function triggerPrintCandidateCard() {
+            document.body.classList.add("print-candidate-mode");
+            window.print();
+            setTimeout(() => document.body.classList.remove("print-candidate-mode"), 1000);
+        }
+
+        function closePrintCard() {
+            document.getElementById('print-area').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
